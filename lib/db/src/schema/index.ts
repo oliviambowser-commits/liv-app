@@ -115,6 +115,41 @@ export const productAlerts = pgTable("product_alerts", {
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.source, table.alertKey, table.productId] })]);
 
+// One verified fact about a product from Best of Liv research, with its source.
+// Kept apart from catalog data so research never changes what a source said.
+export const productEvidence = pgTable("product_evidence", {
+  id: serial("id").primaryKey(),
+  productId: text("product_id").notNull(),
+  collection: text("collection").notNull(),
+  attribute: text("attribute").notNull(),
+  value: text("value").notNull(),
+  // Normalized number when the attribute has one (price in USD, size in fl oz).
+  numericValue: real("numeric_value"),
+  sourceUrl: text("source_url").notNull(),
+  sourceType: text("source_type").notNull(),
+  // verified: source visited and value passed checks; conflict: sources disagree.
+  status: text("status").notNull(),
+  quote: text("quote"),
+  limitation: text("limitation"),
+  researchJobId: integer("research_job_id"),
+  retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// One research batch (for example, the Body Washes pilot), with its spending.
+export const researchJobs = pgTable("research_jobs", {
+  id: serial("id").primaryKey(),
+  collection: text("collection").notNull(),
+  status: text("status").notNull().default("running"),
+  budgetUsd: real("budget_usd").notNull(),
+  spentUsd: real("spent_usd").notNull().default(0),
+  productsPlanned: integer("products_planned").notNull().default(0),
+  productsResearched: integer("products_researched").notNull().default(0),
+  productsSkipped: integer("products_skipped").notNull().default(0),
+  stopReason: text("stop_reason"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+});
+
 // One row per import run, for progress tracking, refresh scheduling, and rollback.
 export const ingestionRuns = pgTable("ingestion_runs", {
   id: serial("id").primaryKey(),

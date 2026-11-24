@@ -15,7 +15,8 @@
     "catalog:nightly": "tsx ./src/scripts/catalog-nightly.ts",
     "catalog:preflight": "tsx ./src/scripts/catalog-preflight.ts",
     "catalog:sample": "tsx ./src/scripts/catalog-sample.ts",
-    "catalog:shortlist": "tsx ./src/scripts/catalog-shortlist.ts"
+    "catalog:shortlist": "tsx ./src/scripts/catalog-shortlist.ts",
+    "research:body-washes": "tsx ./src/scripts/research-collection.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",
