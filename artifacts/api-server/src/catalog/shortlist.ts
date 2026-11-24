@@ -135,6 +135,21 @@ const brandKey = (brand: string) => brand.toLowerCase().replace(/\b(inc|llc|co|c
 export type Candidate = CatalogRow & { collection: string; readiness: number; missing: string[] };
 
 /**
+ * In everyday-care collections, FDA-labeled products are medicated versions
+ * (acne or dandruff washes). They're welcome, but capped so they don't crowd
+ * out the everyday products most people are shopping for.
+ */
+export const MEDICATED_CAP: Record<string, number> = {
+  "Body Washes": 2, "Body Lotions": 2, "Face Moisturizers": 2, "Conditioners": 2,
+  "Face Serums": 3, "Face Cleansers": 3, "Shampoos": 3,
+};
+
+/** Suppliers to hospitals, hotels, and institutions, and catalog codes posing as names. */
+const INSTITUTIONAL = /compounding|institutional|janitorial|amenit|hospital|correctional|\bbulk\b|^\s*[a-z]{1,3}\d{3,}\b/i;
+
+const cleanName = (name: string) => name.replace(/\s+/g, " ").trim();
+
+/**
  * Up to `size` candidates per collection: most research-ready first, one
  * product per brand, and no more than 60% from any one source, so a single
  * database can't dominate a list.
@@ -142,8 +157,10 @@ export type Candidate = CatalogRow & { collection: string; readiness: number; mi
 export function buildShortlists(rows: CatalogRow[], size = 10): { lists: Map<string, Candidate[]>; available: Map<string, number> } {
   const byCollection = new Map<string, Candidate[]>();
   const prominence = brandProminence(rows);
-  for (const row of rows) {
-    if (!row.name || row.name.trim().length < 3 || /brand not listed|labeler not listed|company not listed/i.test(row.brand)) continue;
+  for (const original of rows) {
+    const row = { ...original, name: cleanName(original.name) };
+    if (!row.name || row.name.length < 3 || /brand not listed|labeler not listed|company not listed/i.test(row.brand)) continue;
+    if (INSTITUTIONAL.test(row.brand) || INSTITUTIONAL.test(row.name)) continue;
     if (isGenericName(row.name, row.brand)) continue;
     const collection = inferCollection(row);
     if (!collection) continue;
@@ -162,14 +179,16 @@ export function buildShortlists(rows: CatalogRow[], size = 10): { lists: Map<str
     const brands = new Set<string>();
     const perSource = new Map<string, number>();
     const sourceCap = Math.max(2, Math.ceil(size * 0.6));
-    for (const pass of [true, false]) {
+    // Pass 1 enforces both caps; pass 2 relaxes the source mix only; pass 3 fills any
+    // remaining spots (only when there aren't enough everyday products).
+    for (const pass of [1, 2, 3]) {
       for (const candidate of pool) {
         if (chosen.length >= size) break;
         const key = brandKey(candidate.brand);
         if (brands.has(key) || chosen.includes(candidate)) continue;
         const source = candidate.primarySource ?? "other";
-        // First pass enforces the source mix; second pass fills any gaps.
-        if (pass && (perSource.get(source) ?? 0) >= sourceCap) continue;
+        if (pass === 1 && (perSource.get(source) ?? 0) >= sourceCap) continue;
+        if (pass <= 2 && source === "openfda" && (perSource.get(source) ?? 0) >= (MEDICATED_CAP[name] ?? Infinity)) continue;
         chosen.push(candidate);
         brands.add(key);
         perSource.set(source, (perSource.get(source) ?? 0) + 1);

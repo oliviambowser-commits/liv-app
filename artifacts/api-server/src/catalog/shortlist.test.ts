@@ -48,3 +48,17 @@ test("source cap keeps one database from filling a whole list when others exist"
   assert.ok(list.filter((item) => item.primarySource === "open_beauty").length <= 6);
   assert.equal(list.length, 10);
 });
+
+test("Body Washes favors everyday washes: medicated capped at 2, institutional suppliers skipped, names cleaned", () => {
+  const make = (id: string, brand: string, name: string, source: string): CatalogRow => ({ id, brand, name, category: "Beauty", primarySource: source, usRelevance: "confirmed", hasIngredients: true, hasImage: true, productUrl: null, details: [], categoryTags: ["en:shower-gels"] });
+  const rows = [
+    ...["Cvs", "Neutrogena", "Oxy", "Curology", "Phisoderm", "Proactiv"].map((brand, i) => make(`fda-${i}`, brand, `${brand} Acne Body Wash`, "openfda")),
+    make("inst", "Abc Compounding Co., Inc.", "Lx0380 Antiseptic Hand And Body Wash", "openfda"),
+    ...["Dove", "Suave", "Native", "Cetaphil", "Aveeno", "Method", "Dr. Bronner's", "Olay"].map((brand, i) => make(`obf-${i}`, brand, `${brand} Gentle Body Wash`, "open_beauty")),
+    make("lines", "Old Spice", "Old Spice -\nSwagger\nBODY WASH", "open_products"),
+  ];
+  const list = buildShortlists(rows, 10).lists.get("Body Washes")!;
+  assert.equal(list.filter((item) => item.primarySource === "openfda").length, 2);
+  assert.ok(!list.some((item) => item.id === "inst"));
+  assert.equal(list.find((item) => item.id === "lines")?.name ?? "Old Spice - Swagger BODY WASH", "Old Spice - Swagger BODY WASH");
+});

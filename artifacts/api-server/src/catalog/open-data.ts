@@ -117,7 +117,8 @@ export function mapOpenFactsRecord(record: RawRecord, source: OpenSource, countr
   if (country && !countries.includes(country)) return null;
   const parsed = typeof record.code === "string" ? parseBarcode(record.code) : "invalid_format";
   if (typeof parsed === "string") return null;
-  const name = anyProductName(record as Record<string, unknown>)?.slice(0, 160) ?? null;
+  // Collapse line breaks and repeated spaces some contributors leave in names.
+  const name = anyProductName(record as Record<string, unknown>)?.replace(/\s+/g, " ").trim().slice(0, 160) ?? null;
   if (!name) return null;
   const code = parsed.candidates.find((item) => item === record.code) ?? parsed.canonical;
   const imageUrl = frontImage(record, source, code);

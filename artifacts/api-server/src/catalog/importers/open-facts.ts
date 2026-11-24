@@ -21,7 +21,7 @@ const KEPT_FIELDS = [
  * Bump when the mapping rules change, so every record is rewritten with the
  * new rules on the next run even if the source data itself didn't change.
  */
-export const MAPPING_VERSION = "2026-11-24";
+export const MAPPING_VERSION = "2026-11-25";
 
 /** Which US relevance tiers to import. Default: confirmed and likely. */
 export function importTiers(): Set<UsRelevance> {
