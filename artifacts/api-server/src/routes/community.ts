@@ -6,7 +6,7 @@ import {
   type TriedIt,
 } from "@workspace/db";
 import { currentMember, loadMember, newId, newToken, requireActiveMember, requireMember, requireModerator, type Member } from "../community/auth";
-import { AUTO_HIDE_REPORTS, LIMITS, POST_KINDS, REPORT_REASONS, RULES, SPACES, TRIED_IT_OPTIONS, checkContent, checkUsername, type PostKind } from "../community/rules";
+import { AUTO_HIDE_REPORTS, LIMITS, POST_KINDS, REPORT_REASONS, RULES, SPACES, TRIED_IT_OPTIONS, checkContent, checkUsername, currentSpace, spaceAndLegacy, type PostKind } from "../community/rules";
 
 const router: IRouter = Router();
 router.use("/community", loadMember);
@@ -125,7 +125,7 @@ router.get("/community/posts", async (req, res) => {
     ? or(eq(communityPosts.status, "visible"), and(eq(communityPosts.status, "pending"), eq(communityPosts.memberId, viewer.id)))
     : eq(communityPosts.status, "visible");
   const conditions = [visibleToViewer];
-  if (space) conditions.push(eq(communityPosts.space, space));
+  if (space) conditions.push(inArray(communityPosts.space, spaceAndLegacy(space)));
   if (productId) conditions.push(eq(communityPosts.productId, productId));
   if (blocked.length) conditions.push(or(sql`${communityPosts.memberId} is null`, notInArray(communityPosts.memberId, blocked)));
   // "Top": Helpful votes (logarithmic) plus a time term, so new posts get a chance.
@@ -137,7 +137,7 @@ router.get("/community/posts", async (req, res) => {
   const [names, voted] = await Promise.all([usernames(page.map((row) => row.memberId)), votedIds(viewer, "post", page.map((row) => row.id))]);
   res.json({
     posts: page.map((row) => ({
-      ...row, reportCount: undefined, author: row.memberId ? names.get(row.memberId) ?? "member" : "deleted member",
+      ...row, space: currentSpace(row.space), reportCount: undefined, author: row.memberId ? names.get(row.memberId) ?? "member" : "deleted member",
       isMine: !!viewer && row.memberId === viewer.id, votedHelpful: voted.has(row.id),
     })),
     nextOffset: rows.length > PAGE ? offset + PAGE : null,
@@ -162,7 +162,7 @@ router.get("/community/posts/:id", async (req, res) => {
     votedIds(viewer, "comment", comments.map((comment) => comment.id)),
   ]);
   res.json({
-    post: { ...post, reportCount: undefined, author: post.memberId ? names.get(post.memberId) ?? "member" : "deleted member", isMine: !!viewer && post.memberId === viewer.id, votedHelpful: postVoted.has(post.id), authorBlocked: !!post.memberId && blocked.includes(post.memberId) },
+    post: { ...post, space: currentSpace(post.space), reportCount: undefined, author: post.memberId ? names.get(post.memberId) ?? "member" : "deleted member", isMine: !!viewer && post.memberId === viewer.id, votedHelpful: postVoted.has(post.id), authorBlocked: !!post.memberId && blocked.includes(post.memberId) },
     comments: comments.map((comment) => ({
       ...comment, reportCount: undefined, author: comment.memberId ? names.get(comment.memberId) ?? "member" : "deleted member",
       isMine: !!viewer && comment.memberId === viewer.id, votedHelpful: commentVoted.has(comment.id),

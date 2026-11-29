@@ -71,7 +71,7 @@ export function LivScoreCard({ data }: { data?: LivScoreData }) {
       <Text style={st.methodLink}>{showMethod ? 'Hide how it works' : 'How the Liv Score works'}</Text>
     </Pressable>
     {showMethod && <Text style={st.method}>
-      Liv reads the product’s published ingredient list. Everyone starts with Liv’s default, the Liv Clean Standard: formaldehyde-releasing preservatives and triclosan take off 25 points, sulfates, parabens, and undisclosed fragrance 15, and synthetic dyes 10. You can set any ingredient group to must avoid, prefer to avoid (counts more), or don’t mind (doesn’t count). Your settings stay on your phone. The score reflects preferences and Liv’s standard, not a safety rating, and products without a complete ingredient list aren’t scored.
+      Liv reads the product’s published ingredient list. Everyone starts with Liv’s default: the Liv Clean Standard (formaldehyde-releasing preservatives and triclosan take off 25 points, sulfates, parabens, and undisclosed fragrance 15, synthetic dyes 10), plus ingredients tied to specific regulatory actions, like PFAS and hydroquinone (25), oxybenzone, MI, and BHA (15), and DEA, cyclic silicones, and talc (10). Every group is explained under Your Liv Score. You can set any ingredient group to must avoid, prefer to avoid (counts more), or don’t mind (doesn’t count). Your settings stay on your phone. The score reflects preferences and Liv’s standard, not a safety rating, and products without a complete ingredient list aren’t scored.
     </Text>}
   </View>;
 }

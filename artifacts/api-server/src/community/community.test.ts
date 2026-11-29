@@ -67,17 +67,23 @@ test("the community works end to end through the real server", { skip: !url }, a
     assert.equal((await call("/me", { token: "x".repeat(43) })).status, 401, "a made-up key gets nothing");
 
     // Posting
-    assert.equal((await call("/posts", { body: { space: "sensitive-skin", kind: "discussion", title: "Hi", body: "x" } })).status, 401, "must join to post");
-    const triedIt = await call("/posts", { token: ava.body.token, body: { space: "body-and-hair", kind: "tried_it", title: "Vanicream for itchy winter skin", body: "Two months in, no flare-ups.", productId: "0345334302124", triedIt: { skinType: "Sensitive", usedFor: "A few months or more", wouldRebuy: "Yes" } } });
+    assert.equal((await call("/posts", { body: { space: "skincare", kind: "discussion", title: "Hi", body: "x" } })).status, 401, "must join to post");
+    const triedIt = await call("/posts", { token: ava.body.token, body: { space: "personal-care", kind: "tried_it", title: "Vanicream for itchy winter skin", body: "Two months in, no flare-ups.", productId: "0345334302124", triedIt: { skinType: "Sensitive", usedFor: "A few months or more", wouldRebuy: "Yes" } } });
     assert.equal(triedIt.status, 201);
     assert.equal(triedIt.body.post.productLabel, "Vanicream Gentle Body Wash");
-    assert.equal((await call("/posts", { token: ava.body.token, body: { space: "body-and-hair", kind: "tried_it", title: "No product", body: "x" } })).status, 400, "tried it needs a product");
-    const benPost = await call("/posts", { token: ben.token, body: { space: "body-and-hair", kind: "discussion", title: "Our formula", body: "Happy to answer questions." } });
+    assert.equal((await call("/posts", { token: ava.body.token, body: { space: "personal-care", kind: "tried_it", title: "No product", body: "x" } })).status, 400, "tried it needs a product");
+    const benPost = await call("/posts", { token: ben.token, body: { space: "personal-care", kind: "discussion", title: "Our formula", body: "Happy to answer questions." } });
     assert.equal(benPost.body.post.brandDisclosure, "Works at Vanicream", "brand ties show on every post");
-    const linkPost = await call("/posts", { token: cat.token, body: { space: "clean-home", kind: "discussion", title: "Great deal", body: "See shop.example.com" } });
+    const linkPost = await call("/posts", { token: cat.token, body: { space: "home", kind: "discussion", title: "Great deal", body: "See shop.example.com" } });
     assert.equal(linkPost.body.post.status, "pending");
     assert.match(linkPost.body.notice, /reviewed by a moderator/);
-    assert.equal((await call("/posts", { token: cat.token, body: { space: "clean-home", kind: "discussion", title: "kys", body: "x" } })).status, 400, "abuse is blocked");
+    assert.equal((await call("/posts", { token: cat.token, body: { space: "home", kind: "discussion", title: "kys", body: "x" } })).status, 400, "abuse is blocked");
+
+    // Posts from the first five spaces appear under their new space
+    const { db: database, communityPosts: postsTable } = await import("@workspace/db");
+    await database.insert(postsTable).values({ id: "legacy-1", memberId: null, space: "sensitive-skin", kind: "discussion", title: "From the old space", body: "Still here." });
+    const skincare = await call("/posts?space=skincare&sort=new");
+    assert.ok(skincare.body.posts.some((post: any) => post.id === "legacy-1" && post.space === "skincare"));
 
     // Reading: pending posts show only to their author; product pages see linked posts
     const feed = await call("/posts?sort=new");
@@ -124,7 +130,7 @@ test("the community works end to end through the real server", { skip: !url }, a
     await call("/reports", { token: cat.token, body: { targetType: "post", targetId: benPost.body.post.id, reason: "spam" } });
     assert.ok((await call("/posts?sort=new")).body.posts.some((post: any) => post.id === benPost.body.post.id), "one new report doesn't re-hide approved content");
     await call("/moderation/actions", { token: dee.token, body: { action: "suspend", targetType: "post", targetId: linkPost.body.post.id } });
-    assert.equal((await call("/posts", { token: cat.token, body: { space: "clean-home", kind: "discussion", title: "Back", body: "Hello again" } })).status, 403, "suspended members can't post");
+    assert.equal((await call("/posts", { token: cat.token, body: { space: "home", kind: "discussion", title: "Back", body: "Hello again" } })).status, 403, "suspended members can't post");
 
     // Deleting an account removes the member and their content, and undoes their votes
     assert.equal((await call("/me", { method: "DELETE", token: cat.token })).body.deleted, true);

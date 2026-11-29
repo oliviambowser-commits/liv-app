@@ -6,7 +6,7 @@ import colors from '../constants/colors';
 import { fetchCollections, type CollectionSummary } from '../lib/bestOfLiv';
 
 const C = colors.light;
-const GROUPS: CollectionSummary['group'][] = ['Skincare', 'Body, Hair & Personal Care', 'Home', 'Wellness & Living'];
+const GROUPS: CollectionSummary['group'][] = ['Skincare', 'Personal Care', 'Home', 'Wellness & Living'];
 
 /** The Best of Liv module on the home screen. Kept separate from the collection page so imports run one way. */
 export function BestOfLivSection() {

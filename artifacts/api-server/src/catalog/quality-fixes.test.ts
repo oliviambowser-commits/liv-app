@@ -95,3 +95,11 @@ test("second pass: mouth rinses, spark plugs, and unreadable device names", () =
   assert.equal(mask.product.brand, "Shenzhen Rainbow Technology", "a product name isn't a brand; the company is");
   assert.equal(mask.product.name, "LED Light Therapy Mask - HIME SAMA (RB-008)");
 });
+
+test("ingredient lists filed under another language are read, English first", async () => {
+  const { anyIngredientsText } = await import("./open-data");
+  assert.equal(anyIngredientsText({ ingredients_text_fr: "Aqua, Glycerin, Sodium Laureth Sulfate, Parfum" }), "Aqua, Glycerin, Sodium Laureth Sulfate, Parfum");
+  assert.equal(anyIngredientsText({ ingredients_text_en: "Water, Glycerin, Coco-Glucoside", ingredients_text_fr: "Aqua, Glycerin, Coco-Glucoside, Citric Acid" }), "Water, Glycerin, Coco-Glucoside");
+  assert.equal(anyIngredientsText({ ingredients_text_de: "Aqua, Glycerin", ingredients_text_es: "Aqua, Glycerin, Coco-Glucoside, Citric Acid" }), "Aqua, Glycerin, Coco-Glucoside, Citric Acid", "the most complete list wins");
+  assert.equal(anyIngredientsText({ product_name: "x" }), null);
+});

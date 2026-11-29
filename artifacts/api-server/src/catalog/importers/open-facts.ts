@@ -21,7 +21,7 @@ const KEPT_FIELDS = [
  * Bump when the mapping rules change, so every record is rewritten with the
  * new rules on the next run even if the source data itself didn't change.
  */
-export const MAPPING_VERSION = "2026-11-25";
+export const MAPPING_VERSION = "2026-11-30";
 
 /** Which US relevance tiers to import. Default: confirmed and likely. */
 export function importTiers(): Set<UsRelevance> {
@@ -59,8 +59,8 @@ export function mapForImport(record: FunnelRecord, source: OpenSource, tiers: Se
   if (!mapped) return { reason: "unmappable" };
   const payload: Record<string, unknown> = {};
   for (const field of KEPT_FIELDS) if ((record as Record<string, unknown>)[field] !== undefined) payload[field] = (record as Record<string, unknown>)[field];
-  // Keep whichever language field the name came from.
-  for (const [field, value] of Object.entries(record)) if (/^product_name_[a-z]{2}$/.test(field) && value) payload[field] = value;
+  // Keep whichever language fields the name and ingredient list came from.
+  for (const [field, value] of Object.entries(record)) if (/^(product_name|ingredients_text)_[a-z]{2}$/.test(field) && value) payload[field] = value;
   return {
     product: { ...mapped, category: categoryForCollection(collection, mapped.category), primarySource: sourceName(source.key), usRelevance: classified.usRelevance },
     sourceRow: { sourceKey: mapped.id, productId: mapped.id, payload: { ...payload, _liv_mapping: MAPPING_VERSION } },

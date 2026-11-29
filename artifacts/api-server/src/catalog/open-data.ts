@@ -67,6 +67,24 @@ type RawRecord = {
 const str = (value: unknown, max: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null);
 
 /**
+ * The ingredient list: English first, then the default field, then any
+ * language-specific field (ingredients_text_fr, ...). Cosmetic labels use the
+ * same international ingredient names (INCI) in every country, so a list
+ * filed under another language is still readable. Longest wins among others.
+ */
+export function anyIngredientsText(record: Record<string, unknown>): string | null {
+  const clean = (value: unknown) => (typeof value === "string" && value.trim().length >= 10 ? value.replace(/\s+/g, " ").trim().slice(0, 4000) : null);
+  const direct = clean(record["ingredients_text_en"]) ?? clean(record["ingredients_text"]);
+  if (direct) return direct;
+  const others = Object.entries(record)
+    .filter(([key]) => /^ingredients_text_[a-z]{2}$/.test(key))
+    .map(([, value]) => clean(value))
+    .filter((value): value is string => !!value)
+    .sort((a, b) => b.length - a.length);
+  return others[0] ?? null;
+}
+
+/**
  * Image folder layout used by the Open Facts image servers. Codes shorter than
  * 13 digits are padded to 13 first: 3606000537422 -> 360/600/053/7422.
  */
@@ -137,7 +155,7 @@ export function mapOpenFactsRecord(record: RawRecord, source: OpenSource, countr
     name,
     category: categoryFor(record, source),
     quantity: str(record.quantity, 40),
-    ingredientsText: str(record.ingredients_text_en, 4000) ?? str(record.ingredients_text, 4000),
+    ingredientsText: anyIngredientsText(record as Record<string, unknown>),
     sourceStatus: "community_submitted_unverified",
     sources,
     ingredientEvidence: [],

@@ -6,7 +6,8 @@
 
 export type GroupKey =
   | "formaldehyde_releasers" | "triclosan" | "sulfates" | "parabens" | "undisclosed_fragrance" | "synthetic_dyes"
-  | "any_scent" | "fragrance_allergens" | "petroleum";
+  | "any_scent" | "fragrance_allergens" | "petroleum"
+  | "pfas" | "hydroquinone" | "oxybenzone" | "isothiazolinones" | "bha" | "dea" | "cyclic_silicones" | "talc";
 
 export type LivScoreData = {
   method: string;
@@ -30,6 +31,14 @@ export const GROUPS: Array<{ key: GroupKey; label: string; description: string; 
   { key: "synthetic_dyes", label: "Synthetic dyes", description: "Added colors such as Red 40.", defaultPoints: 10 },
   { key: "triclosan", label: "Triclosan", description: "An antibacterial ingredient FDA no longer allows in consumer antiseptic washes.", defaultPoints: 25 },
   { key: "petroleum", label: "Petroleum-derived ingredients", description: "Petrolatum, mineral oil, and paraffin.", defaultPoints: 0 },
+  { key: "pfas", label: "PFAS (“forever chemicals”)", description: "Such as PTFE. California bans intentionally added PFAS in cosmetics.", defaultPoints: 25 },
+  { key: "hydroquinone", label: "Hydroquinone", description: "A skin lightener no longer allowed in US over-the-counter skin products since 2020.", defaultPoints: 25 },
+  { key: "oxybenzone", label: "Oxybenzone and octinoxate", description: "Sunscreen filters Hawaii banned, citing harm to coral reefs.", defaultPoints: 15 },
+  { key: "isothiazolinones", label: "Methylisothiazolinone (MI)", description: "A preservative the EU banned in leave-on products after a wave of skin allergies.", defaultPoints: 15 },
+  { key: "bha", label: "BHA (butylated hydroxyanisole)", description: "A preservative listed under California’s Proposition 65.", defaultPoints: 15 },
+  { key: "dea", label: "Cocamide DEA and diethanolamine", description: "Foaming ingredients listed under California’s Proposition 65.", defaultPoints: 10 },
+  { key: "cyclic_silicones", label: "Cyclic silicones", description: "Such as cyclopentasiloxane, which the EU restricts because it persists in the environment.", defaultPoints: 10 },
+  { key: "talc", label: "Talc", description: "FDA has proposed asbestos-testing rules for talc in cosmetics.", defaultPoints: 10 },
 ];
 
 const GROUP = Object.fromEntries(GROUPS.map((group) => [group.key, group])) as Record<GroupKey, (typeof GROUPS)[number]>;

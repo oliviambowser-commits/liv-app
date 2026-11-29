@@ -29,3 +29,12 @@ test("no list, no score; devices aren't scored", () => {
   assert.equal(livScoreData(product(null)).status, "no_ingredients");
   assert.equal(livScoreData(product("x", { category: "Wellness", primarySource: "openfda_devices" })).status, "not_applicable");
 });
+
+test("the broader default list separates products that all meet the Clean Standard", () => {
+  const sunscreen = livScoreData(product("Avobenzone, Homosalate, Octinoxate, Oxybenzone, Water, Glycerin, Cyclopentasiloxane, Phenoxyethanol"));
+  assert.deepEqual(sunscreen.groups.map((group) => group.key).sort(), ["cyclic_silicones", "oxybenzone"]);
+  assert.equal(sunscreen.defaultScore, 75);
+  const foundation = livScoreData(product("Water, Talc, Methylisothiazolinone, PTFE, Glycerin, Iron Oxides"));
+  assert.equal(foundation.defaultScore, 50);
+  assert.equal(livScoreData(product("Water, Glycerin, Salicylic Acid, Coco-Glucoside, Citric Acid")).defaultScore, 100, "salicylic acid isn't BHA the preservative");
+});

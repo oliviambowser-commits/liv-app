@@ -41,3 +41,10 @@ test("decided rules: sodium coco-sulfate is a sulfate; footnoted scent ingredien
   assert.equal(fragranceCheck("Water, Glycerin, Oat Kernel Extract, 1,2-Dihydrolinalool*, Benzyl Acetate*, Phenethyl Alcohol*, *Fragrance (Parfum).").result, "pass");
   assert.equal(fragranceCheck("Water, Glycerin, Fragrance (Parfum).").result, "fail", "no named components");
 });
+
+test("cut-off ingredient lists aren't treated as complete", () => {
+  assert.equal(checkCleanStandard("Water, Glycerin, Coco-Glucoside, Citric Acid, ...").status, "unverified");
+  assert.equal(checkCleanStandard("Water, Glycerin, Coco-Glucoside, Citric Acid \u2026").status, "unverified");
+  assert.equal(checkCleanStandard("Water, Glycerin, Coco-Glucoside, Sodium Benzoate, see package for full list").status, "unverified");
+  assert.equal(checkCleanStandard("Water, Glycerin, Coco-Glucoside, Citric Acid, Sodium Benzoate.").status, "meets", "a normal final period is fine");
+});

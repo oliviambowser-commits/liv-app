@@ -13,13 +13,28 @@ export const LIV_SCORE_METHOD = "liv-score-v1";
 
 export type GroupKey =
   | "formaldehyde_releasers" | "triclosan" | "sulfates" | "parabens" | "undisclosed_fragrance" | "synthetic_dyes"
-  | "any_scent" | "fragrance_allergens" | "petroleum";
+  | "any_scent" | "fragrance_allergens" | "petroleum"
+  | "pfas" | "hydroquinone" | "oxybenzone" | "isothiazolinones" | "bha" | "dea" | "cyclic_silicones" | "talc";
 
 /** Liv's default points off for each group (0 means it only counts if a person turns it on). */
 export const DEFAULT_POINTS: Record<GroupKey, number> = {
   formaldehyde_releasers: 25, triclosan: 25, sulfates: 15, parabens: 15, undisclosed_fragrance: 15, synthetic_dyes: 10,
   any_scent: 0, fragrance_allergens: 0, petroleum: 0,
+  // Beyond the Clean Standard: each tied to a specific regulatory action (see the app's descriptions).
+  pfas: 25, hydroquinone: 25, oxybenzone: 15, isothiazolinones: 15, bha: 15, dea: 10, cyclic_silicones: 10, talc: 10,
 };
+
+/** Liv Score groups beyond the Clean Standard, matched as whole words in the ingredient list. */
+const WATCH: Array<[GroupKey, RegExp]> = [
+  ["pfas", /\b(ptfe|polytetrafluoroethylene|perfluoro[a-z0-9-]*|polyfluoro[a-z0-9-]*|[a-z0-9-]*perfluoroalkyl[a-z0-9-]*)\b/i],
+  ["hydroquinone", /\bhydroquinone\b/i],
+  ["oxybenzone", /\b(oxybenzone|benzophenone-3|octinoxate|ethylhexyl methoxycinnamate|octyl methoxycinnamate)\b/i],
+  ["isothiazolinones", /\b(methylisothiazolinone|methylchloroisothiazolinone)\b/i],
+  ["bha", /\bbutylated hydroxyanisole\b/i],
+  ["dea", /\b(cocamide dea|lauramide dea|diethanolamine)\b/i],
+  ["cyclic_silicones", /\b(cyclotetrasiloxane|cyclopentasiloxane|cyclohexasiloxane|cyclomethicone)\b/i],
+  ["talc", /\btalc\b/i],
+];
 
 const STANDARD_GROUP: Record<string, GroupKey> = {
   "No formaldehyde-releasing preservatives": "formaldehyde_releasers",
@@ -70,6 +85,10 @@ export function findGroups(ingredientsText: string): FoundGroup[] {
   if (allergen) groups.push({ key: "fragrance_allergens", term: allergen });
   const petroleum = PETROLEUM.exec(ingredientsText)?.[0];
   if (petroleum) groups.push({ key: "petroleum", term: petroleum });
+  for (const [key, pattern] of WATCH) {
+    const found = pattern.exec(ingredientsText)?.[0];
+    if (found) groups.push({ key, term: found });
+  }
   return groups;
 }
 

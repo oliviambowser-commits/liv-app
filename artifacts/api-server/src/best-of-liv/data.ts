@@ -36,7 +36,7 @@ export type Pick = {
 export type Collection = {
   slug: string;
   title: string;
-  group: "Skincare" | "Body, Hair & Personal Care" | "Home" | "Wellness & Living";
+  group: "Skincare" | "Personal Care" | "Home" | "Wellness & Living";
   status: "published" | "coming_soon";
   intro: string;
   reviewedOn: string | null;
@@ -59,11 +59,11 @@ export const COLLECTIONS: Collection[] = [
   comingSoon("face-cleansers", "Face Cleansers", "Skincare"),
   comingSoon("sunscreens", "Sunscreens", "Skincare"),
   comingSoon("lip-balms", "Lip Balms", "Skincare"),
-  comingSoon("body-lotions", "Body Lotions", "Body, Hair & Personal Care"),
+  comingSoon("body-lotions", "Body Lotions", "Personal Care"),
   {
     slug: "body-washes",
     title: "Body Washes",
-    group: "Body, Hair & Personal Care",
+    group: "Personal Care",
     status: "published",
     intro: "Three body washes that meet the Liv Clean Standard, each chosen for a different need.",
     reviewedOn: "2026-11-29",
@@ -156,11 +156,11 @@ export const COLLECTIONS: Collection[] = [
       },
     ],
   },
-  comingSoon("shampoos", "Shampoos", "Body, Hair & Personal Care"),
-  comingSoon("conditioners", "Conditioners", "Body, Hair & Personal Care"),
-  comingSoon("deodorants", "Deodorants", "Body, Hair & Personal Care"),
-  comingSoon("hand-soaps", "Hand Soaps", "Body, Hair & Personal Care"),
-  comingSoon("toothpastes", "Toothpastes", "Body, Hair & Personal Care"),
+  comingSoon("shampoos", "Shampoos", "Personal Care"),
+  comingSoon("conditioners", "Conditioners", "Personal Care"),
+  comingSoon("deodorants", "Deodorants", "Personal Care"),
+  comingSoon("hand-soaps", "Hand Soaps", "Personal Care"),
+  comingSoon("toothpastes", "Toothpastes", "Personal Care"),
   comingSoon("candles", "Candles", "Home"),
   comingSoon("laundry-detergents", "Laundry Detergents", "Home"),
   comingSoon("dish-soaps", "Dish Soaps", "Home"),

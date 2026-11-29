@@ -9,12 +9,23 @@
 export type Space = { slug: string; name: string; description: string };
 
 export const SPACES: Space[] = [
-  { slug: "clean-swaps", name: "Clean Swaps", description: "What you switched to, what you'd switch back, and why." },
-  { slug: "sensitive-skin", name: "Sensitive Skin", description: "Gentle routines and what's worked for reactive skin." },
-  { slug: "fragrance-free", name: "Fragrance-Free Living", description: "Finding products without added scent, at home and on skin." },
-  { slug: "body-and-hair", name: "Body & Hair", description: "Body washes, lotions, deodorants, shampoos, and more." },
-  { slug: "clean-home", name: "Clean Home", description: "Cleaners, laundry, candles, and air at home." },
+  { slug: "skincare", name: "Skincare", description: "Cleansers, moisturizers, serums, sunscreen, and what works for your skin." },
+  { slug: "personal-care", name: "Personal Care", description: "Body wash, lotion, deodorant, hair care, and oral care." },
+  { slug: "home", name: "Home", description: "Cleaners, laundry, dish soap, and candles." },
+  { slug: "wellness-living", name: "Wellness & Living", description: "Air purifiers, water filters, and wellness devices." },
 ];
+
+/** Posts written in the first five spaces now belong to these. */
+export const LEGACY_SPACES: Record<string, string> = {
+  "sensitive-skin": "skincare",
+  "clean-swaps": "personal-care",
+  "fragrance-free": "personal-care",
+  "body-and-hair": "personal-care",
+  "clean-home": "home",
+};
+
+export const currentSpace = (slug: string) => LEGACY_SPACES[slug] ?? slug;
+export const spaceAndLegacy = (slug: string) => [slug, ...Object.entries(LEGACY_SPACES).filter(([, to]) => to === slug).map(([from]) => from)];
 
 export const POST_KINDS = ["discussion", "question", "tried_it"] as const;
 export type PostKind = (typeof POST_KINDS)[number];

@@ -51,7 +51,7 @@ function ProductCard({ product, compact = false }: { product: Product; compact?:
   return <View style={[s.productCard, compact && s.productCompact]}>
     <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`View sample profile: ${product.brand} ${product.name}`}><Image source={product.image} style={[s.productImage, compact && s.productImageCompact]} accessibilityLabel={`Demo product image for ${product.name}`} /></Pressable>
     <View style={s.productInfo}>
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`View sample profile: ${product.brand} ${product.name}`}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.productName} numberOfLines={2}>{product.name}</Txt><Txt style={s.productMeta}>{product.category} · {product.price}</Txt></Pressable>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`View sample profile: ${product.brand} ${product.name}`}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.productName} numberOfLines={2}>{product.name}</Txt><Txt style={s.productMeta}>{categoryLabel(product.category)} · {product.price}</Txt></Pressable>
       <View style={s.cardFoot}><View style={s.rating}><Feather name="star" size={13} color={C.primary}/><Txt style={s.ratingText}>{product.rating.toFixed(1)} <Txt style={s.mutedText}>sample</Txt></Txt></View>
         <View style={s.cardActions}>
           <Pressable accessibilityRole="button" accessibilityLabel={saved.includes(product.id) ? 'Unsave product' : 'Save product'} onPress={() => toggleSaved(product.id)} hitSlop={8} style={s.miniIcon}><Feather name={saved.includes(product.id) ? 'bookmark' : 'bookmark'} size={17} color={saved.includes(product.id) ? C.primary : C.mutedForeground}/></Pressable>
@@ -134,7 +134,7 @@ export function SearchScreen() {
   }, [query, filter]);
   return <Page><Header title="Search"/><View style={s.pageIntro}><Txt style={s.pageTitle}>Find your next{"\n"}informed choice.</Txt><Txt style={s.introCopy}>Search a product, brand, category or ingredient.</Txt></View>
     <View style={s.searchBox}><Feather name="search" size={18} color={C.mutedForeground}/><TextInput value={query} onChangeText={setQuery} placeholder="Try “ceramides”" placeholderTextColor={C.mutedForeground} style={s.searchInput} autoCorrect={false} accessibilityLabel="Search products and ingredients"/>{query.length > 0 && <Pressable onPress={() => setQuery('')} accessibilityLabel="Clear search"><Feather name="x-circle" size={18} color={C.mutedForeground}/></Pressable>}</View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{filters.map((x) => <Chip key={x} label={x} active={filter === x} onPress={() => setFilter(x)}/>)}</ScrollView>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{filters.map((x) => <Chip key={x} label={categoryLabel(x)} active={filter === x} onPress={() => setFilter(x)}/>)}</ScrollView>
     <DiscoverSection query={query}/>
     <Button title="Search live catalogs" secondary icon="search" onPress={() => void loadLive()}/>
     <View style={s.sourceHeading}><SectionTitle>Sourced products</SectionTitle><Txt style={s.sourceCaption}>US-tagged live results · coverage varies by category and brand</Txt></View>
@@ -155,10 +155,15 @@ function CatalogProductCard({ product }: { product: CatalogProduct }) {
   const router = useRouter();
   return <Pressable onPress={() => router.push(`/product/${product.id}`)} style={[s.productCard,s.catalogCard]} accessibilityRole="button" accessibilityLabel={`View sourced record: ${product.brand} ${product.name}`}>
     <ProductThumb uri={product.imageUrl} name={product.name}/>
-    <View style={s.productInfo}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.productName}>{product.name}</Txt><Txt style={s.productMeta}>{product.category} · {product.quantity || 'Package size not listed'} · {/^(web|site)-/.test(product.id) ? 'no barcode yet' : `barcode ${product.id}`}</Txt><Txt style={s.scoreMeta}>{product.sourceStatus === 'government_registry' ? 'FDA device registry' : product.sourceStatus === 'government_label' ? 'Official FDA drug label' : product.sourceStatus === 'government_certification' ? 'U.S. government certification list' : product.sourceStatus === 'brand_website' ? 'From the brand’s website' : product.sourceStatus === 'ai_web_research_unverified' ? `Liv web research · ${product.matchConfidence === 'unverified' ? 'unverified' : 'from the brand’s page'}` : 'Community-submitted · not independently verified'}</Txt><Txt style={s.scoreMeta}>{product.sources[0]?.label} · retrieved {product.sources[0]?.retrievedAt ?? 'date unknown'}</Txt></View>
+    <View style={s.productInfo}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.productName}>{product.name}</Txt><Txt style={s.productMeta}>{categoryLabel(product.category)} · {product.quantity || 'Package size not listed'} · {/^(web|site)-/.test(product.id) ? 'no barcode yet' : `barcode ${product.id}`}</Txt><Txt style={s.scoreMeta}>{product.sourceStatus === 'government_registry' ? 'FDA device registry' : product.sourceStatus === 'government_label' ? 'Official FDA drug label' : product.sourceStatus === 'government_certification' ? 'U.S. government certification list' : product.sourceStatus === 'brand_website' ? 'From the brand’s website' : product.sourceStatus === 'ai_web_research_unverified' ? `Liv web research · ${product.matchConfidence === 'unverified' ? 'unverified' : 'from the brand’s page'}` : 'Community-submitted · not independently verified'}</Txt><Txt style={s.scoreMeta}>{product.sources[0]?.label} · retrieved {product.sources[0]?.retrievedAt ?? 'date unknown'}</Txt></View>
     <LivScoreBadge data={product.livScore}/>
     <Feather name="chevron-right" size={18} color={C.mutedForeground}/>
   </Pressable>;
+}
+
+/** Liv's category names, matching Best of Liv and Community. */
+function categoryLabel(category: string) {
+  return ({ Beauty: 'Personal Care', Household: 'Home', Wellness: 'Wellness & Living' } as Record<string, string>)[category] ?? category;
 }
 
 function hostLabel(url: string) {
@@ -287,7 +292,7 @@ function SourcedProductDetail({ id }: { id: string }) {
   return <Page><Header title="Product details" back/>
     <ProductThumb uri={product.imageUrl} name={product.name} large/>
     {!!product.imageAttribution && <Txt style={[s.scoreMeta,{marginTop:6}]}>{product.imageAttribution}</Txt>}
-    <View style={s.pageIntro}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.pageTitle}>{product.name}</Txt><Txt style={s.introCopy}>{product.category} · {product.quantity || 'Package size not supplied'} · {/^(web|site)-/.test(product.id) ? 'barcode not found yet' : `barcode ${product.id}`}</Txt></View>
+    <View style={s.pageIntro}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.pageTitle}>{product.name}</Txt><Txt style={s.introCopy}>{categoryLabel(product.category)} · {product.quantity || 'Package size not supplied'} · {/^(web|site)-/.test(product.id) ? 'barcode not found yet' : `barcode ${product.id}`}</Txt></View>
     {(product.alerts ?? []).map((alert, index) => <View key={`${alert.title}-${index}`} style={[s.unknownCard, { borderLeftWidth: 3, borderLeftColor: C.destructive }]}><Feather name="alert-triangle" size={18} color={C.destructive}/><View style={{flex:1}}><Txt style={s.unknownTitle}>{alert.title}{alert.status ? ` · ${alert.status}` : ''}</Txt>{!!alert.detail && <Txt style={s.consentCopy}>{alert.detail}</Txt>}<Pressable onPress={() => Linking.openURL(alert.url)} hitSlop={6}><Txt style={[s.consentCopy,{color:C.primary,marginTop:4}]}>FDA recalls and safety alerts ↗</Txt></Pressable></View></View>)}
     <RecordBanner product={product}/>
     {product.usRelevance === 'likely' && <Txt style={[s.scoreMeta,{marginBottom:8}]}>Likely sold in the US: a US barcode or US retailer is on record, but no contributor has confirmed US availability.</Txt>}

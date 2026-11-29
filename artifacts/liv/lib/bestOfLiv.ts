@@ -5,7 +5,7 @@ export type Source = { label: string; url: string };
 export type CollectionSummary = {
   slug: string;
   title: string;
-  group: "Skincare" | "Body, Hair & Personal Care" | "Home" | "Wellness & Living";
+  group: "Skincare" | "Personal Care" | "Home" | "Wellness & Living";
   status: "published" | "coming_soon";
   reviewedOn: string | null;
   pickCount: number;

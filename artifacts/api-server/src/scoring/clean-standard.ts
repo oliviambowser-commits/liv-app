@@ -52,7 +52,9 @@ export function fragranceCheck(list: string): CleanCheck {
 /** Checks one ingredient list. Without a complete list, nothing can be confirmed. */
 export function checkCleanStandard(ingredientList: string | null): CleanResult {
   const list = (ingredientList ?? "").replace(/\s+/g, " ").trim();
-  const complete = list.length >= 20 && list.split(",").length >= 4;
+  // Lists that are cut off ("...", "see package") can look cleaner than the product is, so they don't count.
+  const truncated = /\.\.\.|\u2026|\bsee (the )?(package|packaging|label|box)\b|\betc\.?\s*$/i.test(list);
+  const complete = list.length >= 20 && list.split(",").length >= 4 && !truncated;
   if (!complete) {
     const checks: CleanCheck[] = [
       { requirement: "Full ingredient list published", result: "unverified", detail: "No complete published ingredient list found, so this product can't be confirmed as meeting the standard." },

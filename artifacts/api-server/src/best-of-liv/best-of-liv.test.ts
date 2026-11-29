@@ -11,7 +11,7 @@ test.after(async () => { if (url) await (await import("@workspace/db")).pool.end
 test("all 19 collections exist, in Liv's four groups, with unique slugs", () => {
   assert.equal(COLLECTIONS.length, 19);
   assert.equal(new Set(COLLECTIONS.map((item) => item.slug)).size, 19);
-  assert.deepEqual([...new Set(COLLECTIONS.map((item) => item.group))], ["Skincare", "Body, Hair & Personal Care", "Home", "Wellness & Living"]);
+  assert.deepEqual([...new Set(COLLECTIONS.map((item) => item.group))], ["Skincare", "Personal Care", "Home", "Wellness & Living"]);
 });
 
 test("every published pick meets the Liv Clean Standard and is fully sourced", () => {
