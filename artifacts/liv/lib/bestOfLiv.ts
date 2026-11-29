@@ -29,6 +29,7 @@ export type Pick = {
   ingredientNotes: string[];
   considerations: string[];
   cleanStandard: { status: "meets" | "fails" | "unverified"; checks: CleanCheck[]; summary: string };
+  livScore: import("./livScore").LivScoreData;
   catalogProductId: string | null;
   imageUrl: string | null;
   imageAttribution: string | null;

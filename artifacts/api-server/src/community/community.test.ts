@@ -56,14 +56,14 @@ test("the community works end to end through the real server", { skip: !url }, a
   };
   try {
     // Joining
-    assert.equal((await call("/join", { body: { username: "ava", acceptedRules: true } })).status, 400, "must confirm 13+");
-    const ava = await call("/join", { body: { username: "ava_clean", confirmedAge13: true, acceptedRules: true } });
+    assert.equal((await call("/join", { body: { username: "ava", acceptedRules: true } })).status, 400, "must confirm 18+");
+    const ava = await call("/join", { body: { username: "ava_clean", confirmedAdult: true, acceptedRules: true } });
     assert.equal(ava.status, 201);
     assert.ok(ava.body.token.length > 40);
-    assert.equal((await call("/join", { body: { username: "AVA_CLEAN", confirmedAge13: true, acceptedRules: true } })).status, 409, "usernames are unique ignoring case");
-    const ben = (await call("/join", { body: { username: "ben", confirmedAge13: true, acceptedRules: true, brandAffiliation: "Works at Vanicream" } })).body;
-    const cat = (await call("/join", { body: { username: "cat", confirmedAge13: true, acceptedRules: true } })).body;
-    const dee = (await call("/join", { body: { username: "dee", confirmedAge13: true, acceptedRules: true } })).body;
+    assert.equal((await call("/join", { body: { username: "AVA_CLEAN", confirmedAdult: true, acceptedRules: true } })).status, 409, "usernames are unique ignoring case");
+    const ben = (await call("/join", { body: { username: "ben", confirmedAdult: true, acceptedRules: true, brandAffiliation: "Works at Vanicream" } })).body;
+    const cat = (await call("/join", { body: { username: "cat", confirmedAdult: true, acceptedRules: true } })).body;
+    const dee = (await call("/join", { body: { username: "dee", confirmedAdult: true, acceptedRules: true } })).body;
     assert.equal((await call("/me", { token: "x".repeat(43) })).status, 401, "a made-up key gets nothing");
 
     // Posting

@@ -165,7 +165,8 @@ export const communityMembers = pgTable("community_members", {
   // Disclosed ties to brands (shown on their posts), per FTC rules on reviews.
   brandAffiliation: text("brand_affiliation"),
   acceptedRulesAt: timestamp("accepted_rules_at", { withTimezone: true }).notNull(),
-  confirmedAge13At: timestamp("confirmed_age_13_at", { withTimezone: true }).notNull(),
+  // When the member confirmed they are 18 or older (the column name predates the 18+ rule).
+  confirmedAgeAt: timestamp("confirmed_age_13_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

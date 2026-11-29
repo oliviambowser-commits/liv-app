@@ -8,6 +8,7 @@ import colors from '../constants/colors';
 import { DiscoverSection } from './DiscoverSection';
 import { BestOfLivSection } from './BestOfLivSection';
 import { ProductCommunitySection } from './ProductCommunitySection';
+import { LivScoreBadge, LivScoreCard } from './LivScore';
 import { AskCitation, CatalogCategory, CatalogProduct, CatalogSearchResult, askLiv, getCatalogProduct, searchCatalog } from '../lib/catalog';
 
 const C = colors.light;
@@ -147,9 +148,6 @@ export function SearchScreen() {
     {!catalogLoading && !catalogError && catalog.length === 0 && <Txt style={s.scoreMeta}>No sourced match. Connected catalogs do not cover every product or brand; a missing record does not mean the product does not exist.</Txt>}
     {catalog.map((p) => <CatalogProductCard key={p.id} product={p}/>)}
     {!catalogLoading && livePage > 0 && providerStates.some((provider) => provider.status === 'searched' && provider.returned >= 10) && <Button title="More catalog matches" secondary onPress={() => void loadLive(livePage + 1)}/>}
-    <SectionTitle>Illustrative demo products</SectionTitle>
-    <DemoTag/><SectionTitle>{query ? `${matches.length} sample result${matches.length === 1 ? '' : 's'}` : 'A few places to begin'}</SectionTitle>
-    {matches.length ? matches.map((p) => <ProductCard key={p.id} product={p}/>) : <View style={s.emptyCard}><View style={s.emptyIcon}><Feather name="search" size={21} color={C.primary}/></View><Txt style={s.emptyTitle}>Nothing in this small sample set</Txt><Txt style={s.emptyCopy}>Try another name or ingredient, or reset your filters.</Txt><Button title="Reset search" secondary onPress={() => { setQuery(''); setFilter('All'); }}/></View>}
   </Page>;
 }
 
@@ -158,6 +156,7 @@ function CatalogProductCard({ product }: { product: CatalogProduct }) {
   return <Pressable onPress={() => router.push(`/product/${product.id}`)} style={[s.productCard,s.catalogCard]} accessibilityRole="button" accessibilityLabel={`View sourced record: ${product.brand} ${product.name}`}>
     <ProductThumb uri={product.imageUrl} name={product.name}/>
     <View style={s.productInfo}><Txt style={s.brand}>{product.brand}</Txt><Txt style={s.productName}>{product.name}</Txt><Txt style={s.productMeta}>{product.category} · {product.quantity || 'Package size not listed'} · {/^(web|site)-/.test(product.id) ? 'no barcode yet' : `barcode ${product.id}`}</Txt><Txt style={s.scoreMeta}>{product.sourceStatus === 'government_registry' ? 'FDA device registry' : product.sourceStatus === 'government_label' ? 'Official FDA drug label' : product.sourceStatus === 'government_certification' ? 'U.S. government certification list' : product.sourceStatus === 'brand_website' ? 'From the brand’s website' : product.sourceStatus === 'ai_web_research_unverified' ? `Liv web research · ${product.matchConfidence === 'unverified' ? 'unverified' : 'from the brand’s page'}` : 'Community-submitted · not independently verified'}</Txt><Txt style={s.scoreMeta}>{product.sources[0]?.label} · retrieved {product.sources[0]?.retrievedAt ?? 'date unknown'}</Txt></View>
+    <LivScoreBadge data={product.livScore}/>
     <Feather name="chevron-right" size={18} color={C.mutedForeground}/>
   </Pressable>;
 }
@@ -221,7 +220,7 @@ export function ProfileScreen() {
     <View style={s.statsRow}><Stat value={String(recent.length)} label="Viewed"/><Stat value={String(saved.length)} label="Saved"/><Stat value={String(prefs.priorities.length)} label="Priorities"/></View>
     <SectionTitle>What matters to you</SectionTitle><View style={s.preferenceCard}><Txt style={s.preferenceLabel}>Interests</Txt><View style={s.wrapChips}>{(prefs.interests.length ? prefs.interests : ['Not set']).map((v) => <View key={v} style={s.prefChip}><Txt style={s.prefChipText}>{v}</Txt></View>)}</View><Txt style={s.preferenceLabel}>Priorities</Txt><View style={s.wrapChips}>{(prefs.priorities.length ? prefs.priorities : ['Not set']).map((v) => <View key={v} style={s.prefChip}><Txt style={s.prefChipText}>{v}</Txt></View>)}</View><Pressable onPress={() => router.push('/onboarding')} style={s.editRow}><Txt style={s.smallLink}>Edit preferences</Txt><Feather name="arrow-right" size={15} color={C.primary}/></Pressable></View>
     <SectionTitle>Privacy, your way</SectionTitle><View style={s.consentCard}><View style={{ flex: 1 }}><Txt style={s.preferenceLabel}>Use preferences with Ask Liv</Txt><Txt style={s.consentCopy}>Optional. When enabled, selected preferences are sent to OpenAI for personalized replies. Saved items stay on this device.</Txt></View><Switch value={prefs.memoryConsent} onValueChange={(value) => setPrefs({ ...prefs, memoryConsent: value })} trackColor={{ false: C.border, true: C.sage }} thumbColor={C.card} accessibilityLabel="Allow Liv to use preferences with Ask Liv"/></View>
-    <SectionTitle>Your Liv</SectionTitle><MenuRow icon="bookmark" title="Saved items & lists" detail={`${saved.length} saved products`} onPress={() => router.push('/saved')}/><MenuRow icon="clock" title="Recently viewed" detail={`${recent.length} sample profiles`} onPress={() => router.push('/saved?tab=history')}/><MenuRow icon="columns" title="Compare products" detail="Choose exactly two" onPress={() => router.push('/compare')}/><MenuRow icon="info" title="About this demo" detail="Local sample data only" onPress={() => Alert.alert('Liv · M0 demo', 'All scores, products, reviews, and ingredient summaries are illustrative sample content. No live lookup or sourced research is used.')}/>
+    <SectionTitle>Your Liv</SectionTitle><MenuRow icon="sliders" title="Your Liv Score" detail="Choose the ingredients that matter to you" onPress={() => router.push('/liv-score')}/><MenuRow icon="bookmark" title="Saved items & lists" detail={`${saved.length} saved products`} onPress={() => router.push('/saved')}/><MenuRow icon="clock" title="Recently viewed" detail={`${recent.length} sample profiles`} onPress={() => router.push('/saved?tab=history')}/><MenuRow icon="columns" title="Compare products" detail="Choose exactly two" onPress={() => router.push('/compare')}/><MenuRow icon="info" title="About this demo" detail="Local sample data only" onPress={() => Alert.alert('Liv · M0 demo', 'All scores, products, reviews, and ingredient summaries are illustrative sample content. No live lookup or sourced research is used.')}/>
   </Page>;
 }
 function Stat({ value, label }: { value: string; label: string }) { return <View style={s.stat}><Txt style={s.statValue}>{value}</Txt><Txt style={s.statLabel}>{label}</Txt></View>; }
@@ -298,8 +297,9 @@ function SourcedProductDetail({ id }: { id: string }) {
       {product.details.filter((item) => item.sourceUrl).map((item, index) => <View key={`${item.label}-${index}`} style={s.detailRow}><Txt style={s.detailLabel}>{item.label}</Txt><Txt style={s.detailValue}>{item.value}</Txt><Pressable onPress={() => Linking.openURL(item.sourceUrl)} hitSlop={6}><Txt style={s.detailSource}>{hostLabel(item.sourceUrl)} ↗</Txt></Pressable></View>)}</>}
     {!!product.details?.some((item) => !item.sourceUrl) && <View style={s.unknownCard}><Feather name="help-circle" size={18} color={C.primary}/><View style={{flex:1}}><Txt style={s.unknownTitle}>What Liv couldn’t find</Txt>{product.details.filter((item) => !item.sourceUrl).map((item, index) => <Txt key={index} style={s.consentCopy}>{item.value}</Txt>)}</View></View>}
     {staleSources.length > 0 && <View style={s.unknownCard}><Feather name="clock" size={18} color={C.primary}/><Txt style={[s.consentCopy,{flex:1}]}>A source record is over six months old. Treat its product details as potentially outdated until the current package is checked.</Txt></View>}
-    <SectionTitle>Liv’s breakdown</SectionTitle><Txt style={s.subtleDisclaimer}>Separate dimensions · no combined score. Numbers appear only when the evidence supports the method.</Txt>
-    {product.scores.map((score) => {
+    <LivScoreCard data={product.livScore}/>
+    {product.scores.some((score) => score.value != null) && <><SectionTitle>Liv’s breakdown</SectionTitle><Txt style={s.subtleDisclaimer}>Separate dimensions. Numbers appear only when the evidence supports the method.</Txt></>}
+    {product.scores.filter((score) => score.value != null).map((score) => {
       const scoreSources = score.evidenceSourceUrls.map((url) => ({
         url,
         label: product.sources.find((source) => source.url === url)?.label
@@ -332,7 +332,7 @@ export function AskScreen() {
   const demoProduct = params.product ? PRODUCTS.find((p) => p.id === params.product) : undefined;
   const [sourcedProduct, setSourcedProduct] = useState<CatalogProduct | null>(null);
   const [question, setQuestion] = useState('');
-  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; citations?: AskCitation[]; model?: string; usedWebSearch?: boolean }[]>([]);
+  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string; citations?: AskCitation[]; model?: string; usedWebSearch?: boolean; products?: CatalogProduct[] }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const initialSent = useRef(false);
@@ -365,6 +365,7 @@ export function AskScreen() {
         role: 'assistant',
         text: result.answer,
         citations: result.citations,
+        products: result.products ?? [],
         model: result.model,
         usedWebSearch: result.usedWebSearch,
       }]);
@@ -383,8 +384,8 @@ export function AskScreen() {
   const activeProduct = demoProduct ?? sourcedProduct;
   const prompts = ['Is this ingredient safe?', 'What should I compare?', 'What’s still unknown?'];
   return <Page><Header title="Ask Liv" back action={undefined}/><View style={s.askWelcome}><View style={s.askBrandMark}><Txt style={s.askBrandText}>liv.</Txt></View><Txt style={s.pageTitle}>Curiosity, meet clarity.</Txt><Txt style={s.introCopy}>Ask about a product, ingredient, or trade-off. Liv researches available sources and explains what remains unknown.</Txt></View>
-    {activeProduct && <Pressable onPress={() => router.push(`/product/${activeProduct.id}`)} style={s.contextProduct}><View style={s.contextImage}/><View style={{ flex: 1 }}><Txt style={s.productMeta}>ASKING ABOUT</Txt><Txt style={s.postProductName}>{activeProduct.brand} · {activeProduct.name}</Txt></View><Feather name="arrow-up-right" size={17} color={C.primary}/></Pressable>}
-    {messages.length === 0 ? <><Txt style={s.sectionTitle}>A few things you could ask</Txt>{prompts.map((p) => <Pressable key={p} onPress={() => void send(p)} style={s.suggestion}><Txt style={s.suggestionText}>{p}</Txt><Feather name="arrow-up-right" size={15} color={C.primary}/></Pressable>)}</> : messages.map((m, idx) => <View key={`${idx}-${m.role}`} style={[s.message, m.role === 'user' ? s.userMessage : s.livMessage]}><Txt style={[s.messageRole, m.role === 'user' && { color: C.primaryForeground }]}>{m.role === 'user' ? 'YOU' : `LIV${m.model ? ` · ${m.model}` : ''}${m.usedWebSearch ? ' · WEB RESEARCH' : ''}`}</Txt><Txt style={[s.messageText, m.role === 'user' && { color: C.primaryForeground }]}>{m.text}</Txt>{m.citations?.map((citation) => <Pressable key={citation.url} onPress={() => Linking.openURL(citation.url)}><Txt style={s.smallLink}>{citation.title} ↗</Txt></Pressable>)}</View>)}
+    {activeProduct && <Pressable onPress={() => router.push(`/product/${activeProduct.id}`)} style={s.contextProduct}><View style={s.contextImage}/><View style={{ flex: 1 }}><Txt style={s.productMeta}>Asking about</Txt><Txt style={s.postProductName}>{activeProduct.brand} · {activeProduct.name}</Txt></View>{sourcedProduct && <LivScoreBadge data={sourcedProduct.livScore}/>}<Feather name="arrow-up-right" size={17} color={C.primary}/></Pressable>}
+    {messages.length === 0 ? <><Txt style={s.sectionTitle}>A few things you could ask</Txt>{prompts.map((p) => <Pressable key={p} onPress={() => void send(p)} style={s.suggestion}><Txt style={s.suggestionText}>{p}</Txt><Feather name="arrow-up-right" size={15} color={C.primary}/></Pressable>)}</> : messages.map((m, idx) => <View key={`${idx}-${m.role}`} style={[s.message, m.role === 'user' ? s.userMessage : s.livMessage]}><Txt style={[s.messageRole, m.role === 'user' && { color: C.primaryForeground }]}>{m.role === 'user' ? 'YOU' : `LIV${m.model ? ` · ${m.model}` : ''}${m.usedWebSearch ? ' · WEB RESEARCH' : ''}`}</Txt><Txt style={[s.messageText, m.role === 'user' && { color: C.primaryForeground }]}>{m.text}</Txt>{m.citations?.map((citation) => <Pressable key={citation.url} onPress={() => Linking.openURL(citation.url)}><Txt style={s.smallLink}>{citation.title} ↗</Txt></Pressable>)}{!!m.products?.length && <View style={{ marginTop: 10, gap: 8 }}><Txt style={s.productMeta}>Products in this answer</Txt>{m.products.map((product) => <CatalogProductCard key={product.id} product={product}/>)}</View>}</View>)}
     {busy && <View style={s.livMessage}><Txt style={s.messageRole}>LIV IS RESEARCHING</Txt><Txt style={s.messageText}>Checking product facts and sources…</Txt></View>}
     {!!error && <View style={s.unknownCard}><Feather name="alert-circle" size={17} color={C.primary}/><Txt style={[s.consentCopy,{flex:1}]}>{error}</Txt></View>}
     {messages.length > 0 && <View style={[s.wrapChips, { marginTop: 8 }]}>{prompts.map((p) => <Chip key={p} label={p} onPress={() => send(p)}/>)}</View>}

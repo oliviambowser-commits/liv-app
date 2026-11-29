@@ -36,7 +36,11 @@ export type CatalogScore = {
   evidenceSourceUrls: string[];
 };
 
+export type { LivScoreData } from "./livScore";
+
 export type CatalogProduct = {
+  /** Which ingredient groups the product contains; the phone turns this into each person's Liv Score. */
+  livScore?: import("./livScore").LivScoreData;
   id: string;
   brand: string;
   name: string;
@@ -91,6 +95,8 @@ export async function getCatalogProduct(id: string): Promise<CatalogProduct> {
 
 export type AskCitation = { title: string; url: string };
 export type AskResult = {
+  /** Products the answer mentions, with their Liv Clean Scores. */
+  products?: CatalogProduct[];
   answer: string;
   citations: AskCitation[];
   model: string;

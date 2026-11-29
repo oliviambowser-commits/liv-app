@@ -133,7 +133,7 @@ export function JoinScreen() {
   const submit = async () => {
     setBusy(true); setError('');
     try {
-      await joinCommunity({ username, brandAffiliation, confirmedAge13: age, acceptedRules: rules });
+      await joinCommunity({ username, brandAffiliation, confirmedAdult: age, acceptedRules: rules });
       router.back();
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Joining didn’t work. Please try again.'); }
     finally { setBusy(false); }
@@ -152,7 +152,7 @@ export function JoinScreen() {
     <Text style={st.label}>Community rules</Text>
     {(info?.rules ?? []).map((rule) => <View key={rule} style={st.ruleRow}><View style={st.ruleDot}/><Text style={st.ruleText}>{rule}</Text></View>)}
 
-    <View style={st.switchRow}><Switch value={age} onValueChange={setAge} accessibilityLabel="I’m 13 or older"/><Text style={st.switchText}>I’m 13 or older</Text></View>
+    <View style={st.switchRow}><Switch value={age} onValueChange={setAge} accessibilityLabel="I’m 18 or older"/><Text style={st.switchText}>I’m 18 or older</Text></View>
     <View style={st.switchRow}><Switch value={rules} onValueChange={setRules} accessibilityLabel="I agree to the community rules"/><Text style={st.switchText}>I agree to the community rules</Text></View>
 
     {!!error && <Text style={st.error}>{error}</Text>}

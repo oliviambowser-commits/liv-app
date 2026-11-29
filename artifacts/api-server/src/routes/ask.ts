@@ -1,8 +1,10 @@
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
-import { eq, ilike, or } from "drizzle-orm";
+import { eq, ilike, inArray, or } from "drizzle-orm";
 import { aiUsageEvents, db, livProducts, type LivProduct } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { findMentionedProducts } from "../catalog/mentions";
+import { withLivScore } from "../scoring/liv-score";
 import { chooseModel, estimateOpenAICost } from "../ai/model-router";
 import { OpenAIResponsesProvider } from "../ai/openai-responses-provider";
 import type { ConversationTurn } from "../ai/types";
@@ -161,8 +163,16 @@ router.post("/liv/ask", askLimiter, async (req, res) => {
       catalogCacheHit,
       success: true,
     }).catch((error) => logger.warn({ err: error }, "Could not persist AI usage metric"));
+    // Products the answer mentions (and the one being asked about), with their Liv Clean Scores.
+    const mentionedIds = await findMentionedProducts(result.text).catch(() => [] as string[]);
+    const orderedIds = [...new Set([...products.map((product) => product.id), ...mentionedIds])].slice(0, 6);
+    const scoredProducts = orderedIds.length
+      ? (await db.select().from(livProducts).where(inArray(livProducts.id, orderedIds)).catch(() => [] as LivProduct[]))
+        .sort((a, b) => orderedIds.indexOf(a.id) - orderedIds.indexOf(b.id)).map(withLivScore)
+      : [];
     res.json({
       answer: result.text,
+      products: scoredProducts,
       citations: [
         ...products.flatMap((product) => (product.sources ?? []).map((source) => ({ title: source.label, url: source.url }))),
       ...result.citations.filter((citation) => result.text.includes(citation.url)),

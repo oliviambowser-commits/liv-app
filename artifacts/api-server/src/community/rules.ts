@@ -25,7 +25,7 @@ export const RULES: string[] = [
   "If you work for, are paid by, or get free products from a brand, say so. Liv shows it on your posts.",
   "No ads, spam, or affiliate links.",
   "Keep personal details private: no phone numbers, emails, or addresses, yours or anyone else's.",
-  "You must be 13 or older.",
+  "You must be 18 or older.",
 ];
 
 export const REPORT_REASONS = ["spam", "harassment", "misinformation", "undisclosed_brand_tie", "private_info", "other"] as const;

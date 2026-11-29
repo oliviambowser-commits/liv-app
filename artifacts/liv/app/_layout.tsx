@@ -36,6 +36,7 @@ function RootLayoutNav() {
       <Stack.Screen name="community/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="community/account" options={{ headerShown: false }} />
       <Stack.Screen name="community/moderate" options={{ headerShown: false }} />
+      <Stack.Screen name="liv-score" options={{ headerShown: false }} />
     </Stack>
   );
 }

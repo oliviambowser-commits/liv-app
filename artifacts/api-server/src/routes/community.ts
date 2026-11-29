@@ -59,8 +59,8 @@ router.get("/community/info", (_req, res) => {
 });
 
 router.post("/community/join", joinLimit, async (req, res) => {
-  if (req.body?.confirmedAge13 !== true || req.body?.acceptedRules !== true) {
-    res.status(400).json({ message: "To join, confirm you're 13 or older and agree to the community rules." });
+  if (req.body?.confirmedAdult !== true || req.body?.acceptedRules !== true) {
+    res.status(400).json({ message: "To join, confirm you're 18 or older and agree to the community rules." });
     return;
   }
   const checked = checkUsername(text(req.body?.username, 40));
@@ -71,7 +71,7 @@ router.post("/community/join", joinLimit, async (req, res) => {
   const now = new Date();
   const [member] = await db.insert(communityMembers).values({
     id: newId(), username: checked.username, usernameKey: checked.key, tokenHash: hash,
-    brandAffiliation: text(req.body?.brandAffiliation, 120) || null, acceptedRulesAt: now, confirmedAge13At: now,
+    brandAffiliation: text(req.body?.brandAffiliation, 120) || null, acceptedRulesAt: now, confirmedAgeAt: now,
   }).returning();
   // The key is shown to the app once; Liv keeps only its hash.
   res.status(201).json({ token, member: publicMember(member!) });

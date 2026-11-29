@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { withLivScore } from "../scoring/liv-score";
 import rateLimit from "express-rate-limit";
 import { logger } from "../lib/logger";
 import { OpenAIResponsesProvider } from "../ai/openai-responses-provider";
@@ -116,13 +117,13 @@ router.post("/liv/discover/build", limiter(4), async (req, res) => {
   // Already built: free, instant, and doesn't count toward the limit.
   const existing = await freshProductForUrl(candidate.productUrl, LIVE_WEB_RESEARCH ? 30 : 36_500);
   if (existing) {
-    res.json({ product: existing });
+    res.json({ product: withLivScore(existing) });
     return;
   }
   // Low-cost path: read the one page directly.
   if (!LIVE_WEB_RESEARCH) {
     const product = await readSingleProduct(provider, candidate.productUrl, candidate.brand).catch(() => null);
-    if (product) { res.json({ product }); return; }
+    if (product) { res.json({ product: withLivScore(product) }); return; }
     void recordRequest(`${candidate.brand} ${candidate.name}`, clientKey(req));
     res.status(502).json({ message: "Liv couldn’t read this product page right now. It’s been added to tonight’s research." });
     return;
@@ -138,7 +139,7 @@ router.post("/liv/discover/build", limiter(4), async (req, res) => {
   try {
     const product = await buildProductFromCandidate(provider, candidateId);
     if (!product) throw new Error("Candidate disappeared during build");
-    res.json({ product });
+    res.json({ product: withLivScore(product) });
   } catch (error) {
     await refundDailyAllowance(client, "build");
     logger.warn({ err: error }, "Product page build failed");

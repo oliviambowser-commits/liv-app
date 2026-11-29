@@ -67,7 +67,9 @@ export const PRODUCTS: Product[] = sampleProducts.map((product) => ({
   }])) as Record<string, Score>,
 }));
 export type Collection = { id: string; name: string; productIds: string[] };
-export type Preferences = { interests: string[]; priorities: string[]; restrictions: string[]; note: string; memoryConsent: boolean; onboardingComplete: boolean };
+export type Preferences = { interests: string[]; priorities: string[]; restrictions: string[]; note: string; memoryConsent: boolean; onboardingComplete: boolean;
+  /** Liv Score ingredient preferences. Stored only on this phone. */
+  ingredientSettings?: import('../lib/livScore').IngredientSettings };
 const initialPreferences: Preferences = { interests: ['Skincare'], priorities: ['Ingredients', 'Fragrance-free'], restrictions: [], note: '', memoryConsent: false, onboardingComplete: false };
 type StateValue = {
   hydrated: boolean; prefs: Preferences; saved: string[]; recent: string[]; collections: Collection[];

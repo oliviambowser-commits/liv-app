@@ -77,7 +77,7 @@ export function useCommunityMember() {
   return { member, refresh };
 }
 
-export async function joinCommunity(input: { username: string; brandAffiliation: string; confirmedAge13: boolean; acceptedRules: boolean }) {
+export async function joinCommunity(input: { username: string; brandAffiliation: string; confirmedAdult: boolean; acceptedRules: boolean }) {
   const result = await request<{ token: string; member: Member }>("/join", { body: input });
   await writeKey(result.token);
   publish(result.member);

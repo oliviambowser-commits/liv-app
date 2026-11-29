@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import { db, livProducts, productAlerts } from "@workspace/db";
+import { withLivScore } from "../scoring/liv-score";
 import rateLimit from "express-rate-limit";
 import { seedProducts } from "../catalog/seed";
 import { findProductByBarcode, parseBarcode } from "../catalog/barcode";
@@ -115,7 +116,7 @@ router.get("/catalog/products", (req, res, next) => {
 
     if (req.query.live !== "true") {
       res.json({
-        products,
+        products: products.map(withLivScore),
         providers: [],
         coverageNotice: "Showing Liv's saved records. Submit a search to check approved live catalogs.",
       });
@@ -129,7 +130,7 @@ router.get("/catalog/products", (req, res, next) => {
     const combinedProducts = mergeCatalogProducts(products, live.products).slice(0, 35);
     combinedProducts.forEach(assertScoreEvidence);
     res.json({
-      products: combinedProducts,
+      products: combinedProducts.map(withLivScore),
       providers: live.providers,
       coverageNotice: "Live community-database results are incomplete and not independently verified. Open the source record before relying on product details.",
     });
@@ -155,7 +156,7 @@ router.get("/catalog/products/:id", async (req, res, next) => {
     const [product] = await db.select().from(livProducts).where(eq(livProducts.id, id)).limit(1);
     if (product) {
       assertScoreEvidence(product);
-      res.json({ product: { ...product, alerts: await alertsFor(product.id) } });
+      res.json({ product: { ...withLivScore(product), alerts: await alertsFor(product.id) } });
       return;
     }
     const parsed = parseBarcode(id);
@@ -163,7 +164,7 @@ router.get("/catalog/products/:id", async (req, res, next) => {
       const match = await findProductByBarcode(parsed);
       if (match) {
         assertScoreEvidence(match.product);
-        res.json({ product: { ...match.product, alerts: await alertsFor(match.product.id) } });
+        res.json({ product: { ...withLivScore(match.product), alerts: await alertsFor(match.product.id) } });
         return;
       }
     }
@@ -200,7 +201,7 @@ router.get("/catalog/barcode/:code", barcodeLimiter, async (req, res, next) => {
     assertScoreEvidence(match.product);
     // "confirmed" describes the identity match (this exact barcode), not the
     // accuracy of the product data, which sourceStatus still describes.
-    res.json({ product: match.product, match: "confirmed", source: match.source });
+    res.json({ product: withLivScore(match.product), match: "confirmed", source: match.source });
   } catch (error) {
     next(error);
   }

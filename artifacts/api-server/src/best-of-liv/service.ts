@@ -1,9 +1,11 @@
 import { parseBarcode } from "../catalog/gtin";
 import { checkCleanStandard, type CleanResult } from "../scoring/clean-standard";
+import { livScoreData, type LivScoreData } from "../scoring/liv-score";
 import { COLLECTIONS, type Collection, type Pick as EditorialPick } from "./data";
 
 export type PickView = EditorialPick & {
   cleanStandard: CleanResult;
+  livScore: LivScoreData;
   pricePerFlOz: number;
   catalogProductId: string | null;
   imageUrl: string | null;
@@ -17,6 +19,7 @@ export function evaluatePick(pick: EditorialPick): Omit<PickView, "catalogProduc
   return {
     ...pick,
     cleanStandard: checkCleanStandard(pick.ingredients.text),
+    livScore: livScoreData({ ingredientsText: pick.ingredients.text, category: "Beauty", sourceStatus: "brand_website" }),
     pricePerFlOz: Math.round((pick.price.usd / pick.size.flOz) * 100) / 100,
   };
 }

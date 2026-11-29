@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import colors from '../constants/colors';
 import { Button, Header, Page } from './LivScreens';
+import { LivScoreBadge } from './LivScore';
 import { fetchCollection, formatDate, usd, type Collection, type Pick } from '../lib/bestOfLiv';
 
 const C = colors.light;
@@ -67,7 +68,10 @@ function PickCard({ pick, open, onToggle }: { pick: Pick; open: boolean; onToggl
         <Text style={st.price}>{usd(pick.price.usd)} for {pick.size.label}, {usd(pick.pricePerFlOz)} per fl oz</Text>
         <Text style={st.meta}>{pick.fragrance}</Text>
       </View>
-      <Feather name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.mutedForeground}/>
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <LivScoreBadge data={pick.livScore}/>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.mutedForeground}/>
+      </View>
     </Pressable>
 
     {open && <View style={st.detail}>
