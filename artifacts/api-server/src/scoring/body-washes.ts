@@ -104,7 +104,7 @@ const verified = (evidence: Evidence[], attribute: string) => evidence.filter((i
 const hasConflict = (evidence: Evidence[], attribute: string) => evidence.some((item) => item.attribute === attribute && item.status === "conflict");
 
 /** The ingredient list to rely on: official label first, then the brand, then others. */
-function ingredientList(evidence: Evidence[]): Evidence | null {
+export function ingredientList(evidence: Evidence[]): Evidence | null {
   if (hasConflict(evidence, "ingredients")) return null;
   const rank = (item: Evidence) => ({ regulatory_label: 0, manufacturer: 1, retailer: 2, community_database: 3 } as Record<string, number>)[item.sourceType] ?? 4;
   return verified(evidence, "ingredients").sort((a, b) => rank(a) - rank(b))[0] ?? null;

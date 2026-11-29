@@ -150,6 +150,86 @@ export const researchJobs = pgTable("research_jobs", {
   finishedAt: timestamp("finished_at", { withTimezone: true }),
 });
 
+// ---------- Community ----------
+
+// A pseudonymous member. The app holds a random secret; only its hash is stored here.
+export const communityMembers = pgTable("community_members", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull(),
+  usernameKey: text("username_key").notNull().unique(), // lowercase, for uniqueness
+  tokenHash: text("token_hash").notNull().unique(),
+  // member, moderator, or admin
+  role: text("role").notNull().default("member"),
+  // active or suspended
+  status: text("status").notNull().default("active"),
+  // Disclosed ties to brands (shown on their posts), per FTC rules on reviews.
+  brandAffiliation: text("brand_affiliation"),
+  acceptedRulesAt: timestamp("accepted_rules_at", { withTimezone: true }).notNull(),
+  confirmedAge13At: timestamp("confirmed_age_13_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type TriedIt = { skinType: string | null; usedFor: string | null; wouldRebuy: string | null };
+
+export const communityPosts = pgTable("community_posts", {
+  id: text("id").primaryKey(),
+  memberId: text("member_id"), // null after the author deletes their account
+  space: text("space").notNull(),
+  // discussion, question, or tried_it
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  productId: text("product_id"),
+  productLabel: text("product_label"),
+  triedIt: jsonb("tried_it").$type<TriedIt>(),
+  brandDisclosure: text("brand_disclosure"),
+  // visible, pending (held for review), hidden (by reports or a moderator), removed
+  status: text("status").notNull().default("visible"),
+  helpfulCount: integer("helpful_count").notNull().default(0),
+  commentCount: integer("comment_count").notNull().default(0),
+  reportCount: integer("report_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const communityComments = pgTable("community_comments", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").notNull(),
+  memberId: text("member_id"),
+  body: text("body").notNull(),
+  status: text("status").notNull().default("visible"),
+  helpfulCount: integer("helpful_count").notNull().default(0),
+  reportCount: integer("report_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// One Helpful vote per member per post or comment.
+export const communityVotes = pgTable("community_votes", {
+  memberId: text("member_id").notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.memberId, table.targetType, table.targetId] })]);
+
+export const communityReports = pgTable("community_reports", {
+  id: serial("id").primaryKey(),
+  reporterId: text("reporter_id").notNull(),
+  targetType: text("target_type").notNull(),
+  targetId: text("target_id").notNull(),
+  reason: text("reason").notNull(),
+  note: text("note"),
+  // open or resolved
+  status: text("status").notNull().default("open"),
+  resolution: text("resolution"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});
+
+export const communityBlocks = pgTable("community_blocks", {
+  blockerId: text("blocker_id").notNull(),
+  blockedId: text("blocked_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.blockerId, table.blockedId] })]);
+
 // One row per import run, for progress tracking, refresh scheduling, and rollback.
 export const ingestionRuns = pgTable("ingestion_runs", {
   id: serial("id").primaryKey(),

@@ -17,8 +17,9 @@ import { fileURLToPath } from "node:url";
 import { and, eq } from "drizzle-orm";
 import { db, livProducts, pool, productEvidence } from "@workspace/db";
 import { COLLECTION } from "../research/body-washes";
-import { loadCandidates, researchCollection } from "../research/run";
-import { pricePerFlOz, scoreBodyWash, type Evidence, type UserPreferences } from "../scoring/body-washes";
+import { loadCandidates, loadEditorCandidates, researchCollection } from "../research/run";
+import { checkCleanStandard } from "../scoring/clean-standard";
+import { ingredientList, pricePerFlOz, scoreBodyWash, type Evidence, type UserPreferences } from "../scoring/body-washes";
 
 const requested = Number(process.env["RESEARCH_BUDGET_USD"] ?? 10) || 10;
 const budget = process.env["RESEARCH_ALLOW_OVER_10"] === "1" ? requested : Math.min(requested, 10);
@@ -37,9 +38,9 @@ export const SAMPLE_SHOPPERS: Array<{ label: string; prefs: UserPreferences }> =
 const cell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""').replace(/\s+/g, " ").slice(0, 400)}"`;
 
 async function writeReport() {
-  const list = await loadCandidates(COLLECTION, candidates);
+  const list = (await loadEditorCandidates()) ?? (await loadCandidates(COLLECTION, candidates));
   const now = new Date();
-  const header = ["order", "brand", "product", "barcode_or_id", "confidence", "price_per_fl_oz", "fragrance", "certifications", "verified_facts", "conflicts",
+  const header = ["order", "brand", "product", "barcode_or_id", "liv_clean_standard", "clean_standard_details", "confidence", "price_per_fl_oz", "fragrance", "certifications", "verified_facts", "conflicts",
     ...SAMPLE_SHOPPERS.flatMap((shopper) => [`${shopper.label}: score`, `${shopper.label}: why`]), "considerations", "top_3? (Y/N)", "your_reason"];
   const lines: string[] = [];
   for (const [index, candidate] of list.entries()) {
@@ -48,8 +49,10 @@ async function writeReport() {
     const [product] = await db.select({ name: livProducts.name, brand: livProducts.brand }).from(livProducts).where(eq(livProducts.id, candidate.id));
     const scores = SAMPLE_SHOPPERS.map((shopper) => scoreBodyWash(evidence, shopper.prefs, now));
     const perOz = pricePerFlOz(evidence, now);
+    // Best of Liv only features products that meet the Liv Clean Standard.
+    const clean = checkCleanStandard(ingredientList(evidence)?.value ?? null);
     lines.push([
-      index + 1, product?.brand, product?.name, candidate.id, scores[0]!.confidence, perOz ? `$${perOz.value.toFixed(2)}` : "unknown",
+      index + 1, product?.brand, product?.name, candidate.id, clean.status, clean.summary, scores[0]!.confidence, perOz ? `$${perOz.value.toFixed(2)}` : "unknown",
       evidence.filter((item) => item.attribute === "fragrance").map((item) => item.value).join("; ") || "unknown",
       evidence.filter((item) => item.attribute === "certification").map((item) => item.value).join("; ") || "none found",
       evidence.filter((item) => item.status === "verified").length, [...new Set(evidence.filter((item) => item.status === "conflict").map((item) => item.attribute))].join("; ") || "none",

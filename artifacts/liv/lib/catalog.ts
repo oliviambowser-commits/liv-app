@@ -62,7 +62,7 @@ export type CatalogProduct = {
   updatedAt: string;
 };
 
-function apiUrl(path: string) {
+export function apiUrl(path: string) {
   const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
   if (!domain) throw new Error("Liv's product catalog is not configured.");
   const origin = domain.startsWith("http") ? domain : `https://${domain}`;

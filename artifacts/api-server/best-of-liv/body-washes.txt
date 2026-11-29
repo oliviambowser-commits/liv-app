@@ -1,0 +1,14 @@
+# Best of Liv: Body Washes candidates, chosen by Liv's editor.
+# One product per line:  Brand | Product name | barcode (optional)
+# Research checks each against the Liv Clean Standard; anything that fails is out.
+# Lines starting with # are ignored. About 10 candidates keeps the pilot under $10.
+Vanicream | Gentle Body Wash
+Nécessaire | The Body Wash, Unscented
+Dr. Bronner's | Pure-Castile Liquid Soap, Unscented Baby
+Native | Body Wash, Coconut & Vanilla
+Puracy | Natural Body Wash
+ATTITUDE | Nature+ Body Wash, Unscented
+Alaffia | Everyday Shea Body Wash, Unscented
+Everyone | 3-in-1 Soap, Unscented
+CeraVe | Hydrating Body Wash
+Avalon Organics | Lavender Bath & Shower Gel

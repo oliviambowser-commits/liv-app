@@ -1,8 +1,13 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { and, eq, gt, ilike, sql } from "drizzle-orm";
 import { aiUsageEvents, db, livProducts, productEvidence, researchJobs } from "@workspace/db";
 import type { AIProvider } from "../ai/types";
 import { estimateOpenAICost, type AIModel } from "../ai/model-router";
 import { buildShortlists, type CatalogRow } from "../catalog/shortlist";
+import { noScores } from "../catalog/seed";
+import { hostOf } from "../discovery/page-reader";
 import { COLLECTION, RESEARCH_INSTRUCTIONS, checkFacts, findConflicts, researchSchema } from "./body-washes";
 
 const MODEL: AIModel = "gpt-6.1-sol";
@@ -10,7 +15,49 @@ const MODEL: AIModel = "gpt-6.1-sol";
 export const WORST_CASE_PER_PRODUCT_USD = 0.75;
 const FRESH_DAYS = 30;
 
-export type ResearchOptions = { budgetUsd: number; candidates: number; dryRun: boolean; log: (line: string) => void };
+export type Candidate = { id: string; brand: string; name: string };
+
+export const EDITOR_LIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "best-of-liv", "body-washes.txt");
+
+// Accents are removed first, so "Nécessaire" becomes "necessaire", not "ne-cessaire".
+const slug = (value: string) => value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+
+/** Parses "Brand | Product name | barcode" lines; # lines are comments. */
+export function parseEditorList(text: string): Array<{ brand: string; name: string; barcode: string | null }> {
+  return text.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#")).map((line) => {
+    const [brand = "", name = "", barcode = ""] = line.split("|").map((part) => part.trim());
+    return { brand, name, barcode: /^\d{8,14}$/.test(barcode) ? barcode : null };
+  }).filter((item) => item.brand && item.name);
+}
+
+/**
+ * The editor's candidates, matched to catalog products where they exist.
+ * Products not in the catalog get a hidden placeholder that becomes
+ * searchable only after research confirms the product.
+ */
+export async function loadEditorCandidates(file = EDITOR_LIST): Promise<Candidate[] | null> {
+  let text: string;
+  try { text = await readFile(file, "utf8"); } catch { return null; }
+  const entries = parseEditorList(text);
+  const result: Candidate[] = [];
+  for (const entry of entries) {
+    const [byBarcode] = entry.barcode ? await db.select().from(livProducts).where(eq(livProducts.id, entry.barcode)).limit(1) : [];
+    const [byName] = byBarcode ? [] : await db.select().from(livProducts)
+      .where(and(eq(livProducts.listed, true), ilike(livProducts.brand, entry.brand), ilike(livProducts.name, `%${entry.name.split(",")[0]!.trim()}%`))).limit(1);
+    const match = byBarcode ?? byName;
+    if (match) { result.push({ id: match.id, brand: match.brand, name: match.name }); continue; }
+    const id = `bol-${slug(entry.brand)}-${slug(entry.name)}`;
+    await db.insert(livProducts).values({
+      id, brand: entry.brand, name: entry.name, category: "Beauty", sourceStatus: "editorial_research", primarySource: "best_of_liv",
+      sources: [], ingredientEvidence: [], scores: noScores, details: [], listed: false, matchConfidence: "unverified",
+    }).onConflictDoNothing();
+    result.push({ id, brand: entry.brand, name: entry.name });
+  }
+  return result;
+}
+
+/** editorListFile: the editor's list to research (default: best-of-liv/body-washes.txt); null uses the catalog shortlist. */
+export type ResearchOptions = { budgetUsd: number; candidates: number; dryRun: boolean; log: (line: string) => void; editorListFile?: string | null };
 
 /** The same candidates the shortlist spreadsheet shows, in the same order. */
 export async function loadCandidates(collection: string, size: number): Promise<CatalogRow[]> {
@@ -40,8 +87,9 @@ async function jobSpent(jobId: number): Promise<number> {
 
 export async function researchCollection(provider: AIProvider, options: ResearchOptions): Promise<{ jobId: number | null; researched: number; spent: number; stopReason: string | null }> {
   const { log } = options;
-  const candidates = await loadCandidates(COLLECTION, options.candidates);
-  log(`${COLLECTION}: ${candidates.length} candidates. Budget $${options.budgetUsd.toFixed(2)}; worst case $${WORST_CASE_PER_PRODUCT_USD.toFixed(2)} per product, so at most ${Math.floor(options.budgetUsd / WORST_CASE_PER_PRODUCT_USD)} products can run.`);
+  const editor = options.editorListFile === null ? null : await loadEditorCandidates(options.editorListFile ?? EDITOR_LIST);
+  const candidates: Candidate[] = editor ?? await loadCandidates(COLLECTION, options.candidates);
+  log(`${COLLECTION}: ${candidates.length} candidates ${editor ? "from the editor's list" : "from the catalog shortlist"}. Budget $${options.budgetUsd.toFixed(2)}; worst case $${WORST_CASE_PER_PRODUCT_USD.toFixed(2)} per product, so at most ${Math.floor(options.budgetUsd / WORST_CASE_PER_PRODUCT_USD)} products can run.`);
   candidates.forEach((candidate, index) => log(`  ${index + 1}. ${candidate.brand}: ${candidate.name} (${candidate.id})`));
   if (options.dryRun) {
     log(`Dry run: no research performed and nothing spent. Estimated cost $${(candidates.length * 0.3).toFixed(2)} to $${(candidates.length * 0.5).toFixed(2)}.`);
@@ -100,7 +148,7 @@ export async function researchCollection(provider: AIProvider, options: Research
       });
       await db.update(researchJobs).set({ spentUsd: sql`${researchJobs.spentUsd} + ${cost}` }).where(eq(researchJobs.id, jobId));
 
-      const data = (result.data ?? {}) as { identityMatches?: unknown };
+      const data = (result.data ?? {}) as { identityMatches?: unknown; productPageUrl?: unknown };
       if (data.identityMatches !== true) {
         skipped += 1;
         log(`  couldn't confirm it's the same product, nothing saved: ${product.name} ($${cost.toFixed(2)})`);
@@ -114,6 +162,16 @@ export async function researchCollection(provider: AIProvider, options: Research
           sourceUrl: fact.sourceUrl, sourceType: fact.sourceType, status: conflicts.has(fact.attribute) ? "conflict" : "verified",
           quote: fact.quote, limitation: fact.limitation, researchJobId: jobId,
         })));
+      }
+      // An editor-added product becomes searchable once research confirms it, with its page as the source.
+      if (product.sourceStatus === "editorial_research") {
+        const page = typeof data.productPageUrl === "string" && result.seenUrls.some((seenUrl) => hostOf(seenUrl) === hostOf(data.productPageUrl as string)) ? data.productPageUrl : kept[0]?.sourceUrl;
+        await db.update(livProducts).set({
+          listed: true, matchConfidence: "probable", productUrl: page ?? null,
+          sources: page ? [{ label: `${hostOf(page) ?? "product page"}`, url: page, sourceType: "web_research", retrievedAt: new Date().toISOString().slice(0, 10), note: "Found by Liv's Best of Liv research." }] : [],
+          ingredientsText: kept.find((fact) => fact.attribute === "ingredients")?.value ?? null,
+          updatedAt: new Date(),
+        }).where(eq(livProducts.id, product.id));
       }
       researched += 1;
       const droppedCount = Object.values(dropped).reduce((sum, count) => sum + count, 0);

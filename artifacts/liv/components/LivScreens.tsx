@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DIMENSIONS, Product, PRODUCTS, useLiv } from '../state/LivContext';
 import colors from '../constants/colors';
 import { DiscoverSection } from './DiscoverSection';
+import { BestOfLivSection } from './BestOfLivSection';
+import { ProductCommunitySection } from './ProductCommunitySection';
 import { AskCitation, CatalogCategory, CatalogProduct, CatalogSearchResult, askLiv, getCatalogProduct, searchCatalog } from '../lib/catalog';
 
 const C = colors.light;
@@ -73,12 +75,10 @@ export function HomeScreen() {
     <Pressable onPress={() => router.push('/ask')} style={s.textLink}><Txt style={s.textLinkLabel}>Ask Liv</Txt><Feather name="arrow-up-right" size={14} color={C.primary}/></Pressable>
   </View>
   {!prefs.onboardingComplete && <Pressable onPress={() => router.push('/onboarding')} style={s.onboardStrip}><View style={s.onboardIcon}><Feather name="sliders" size={19} color={C.primary}/></View><View style={{ flex: 1 }}><Txt style={s.onboardTitle}>Make this feel like yours</Txt><Txt style={s.onboardCopy}>Set interests and priorities · optional</Txt></View><Feather name="chevron-right" size={19} color={C.mutedForeground}/></Pressable>}
-  <DemoTag label="LOCAL SAMPLE SET"/>
-  <SectionTitle action="See all" onAction={() => router.push('/search')}>For your routine</SectionTitle>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>{PRODUCTS.map((p) => <ProductCard key={p.id} product={p} compact/>)}</ScrollView>
+  <BestOfLivSection/>
   <View style={s.sectionRow}><Txt style={s.sectionTitle}>Start with a question</Txt></View>
   <View style={s.quickGrid}><QuickAction icon="search" label="Search products" onPress={() => router.push('/search')}/><QuickAction icon="maximize" label="Enter a code" onPress={() => router.push('/scan')}/><QuickAction icon="users" label="Community" onPress={() => router.push('/community')}/></View>
-  <View style={s.noteCard}><Feather name="info" size={17} color={C.primary}/><Txt style={s.noteText}>Every product profile and score here is sample content—not research, medical advice, or a live lookup.</Txt></View>
+
   </Page>;
 }
 function QuickAction({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
@@ -322,6 +322,7 @@ function SourcedProductDetail({ id }: { id: string }) {
     {!!product.ingredientEvidence.length && <><SectionTitle>Ingredient-level research</SectionTitle>{product.ingredientEvidence.map((item) => <View key={item.url} style={s.ingredientCard}><Txt style={s.ingredientName}>{item.ingredient}: {item.title}</Txt><Txt style={s.ingredientNote}>{item.summary}</Txt><Txt style={s.scoreMeta}>{item.studyDesign} · Retrieved {item.retrievedAt}</Txt><Txt style={s.scoreMeta}>Coverage: {item.coverage}</Txt><Txt style={s.scoreMeta}>Confidence: {item.confidence}</Txt><Txt style={s.scoreMeta}>{item.limitation}</Txt><Pressable onPress={() => Linking.openURL(item.url)}><Txt style={s.smallLink}>Open PubMed source ↗</Txt></Pressable></View>)}</>}
     <SectionTitle>Sources</SectionTitle>{product.sources.map((source) => <Pressable key={source.url} onPress={() => Linking.openURL(source.url)} style={s.sourceRow}><View style={{flex:1}}><Txt style={s.postProductName}>{source.label}</Txt><Txt style={s.scoreMeta}>Source type: {source.sourceType.replaceAll('_', ' ')}</Txt><Txt style={s.scoreMeta}>{source.note}</Txt><Txt style={s.scoreMeta}>{source.sourceUpdatedAt ? `Source record last changed ${source.sourceUpdatedAt} · ` : ''}Retrieved {source.retrievedAt}{source.license ? ` · ${source.license}` : ''}</Txt></View><Feather name="external-link" size={16} color={C.primary}/></Pressable>)}
     <Txt style={s.verified}>Record last updated: {new Date(product.updatedAt).toLocaleDateString()}</Txt>
+    <ProductCommunitySection productId={product.id} productLabel={`${product.brand} ${product.name}`}/>
   </Page>;
 }
 

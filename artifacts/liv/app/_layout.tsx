@@ -30,6 +30,12 @@ function RootLayoutNav() {
       <Stack.Screen name="product/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="compare" options={{ headerShown: false }} />
       <Stack.Screen name="saved" options={{ headerShown: false }} />
+      <Stack.Screen name="best-of-liv/[slug]" options={{ headerShown: false }} />
+      <Stack.Screen name="community/join" options={{ headerShown: false }} />
+      <Stack.Screen name="community/new" options={{ headerShown: false }} />
+      <Stack.Screen name="community/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="community/account" options={{ headerShown: false }} />
+      <Stack.Screen name="community/moderate" options={{ headerShown: false }} />
     </Stack>
   );
 }

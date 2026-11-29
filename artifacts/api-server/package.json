@@ -16,7 +16,8 @@
     "catalog:preflight": "tsx ./src/scripts/catalog-preflight.ts",
     "catalog:sample": "tsx ./src/scripts/catalog-sample.ts",
     "catalog:shortlist": "tsx ./src/scripts/catalog-shortlist.ts",
-    "research:body-washes": "tsx ./src/scripts/research-collection.ts"
+    "research:body-washes": "tsx ./src/scripts/research-collection.ts",
+    "community:role": "tsx ./src/scripts/community-admin.ts"
   },
   "dependencies": {
     "@workspace/api-zod": "workspace:*",
