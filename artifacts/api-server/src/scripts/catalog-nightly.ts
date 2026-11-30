@@ -9,6 +9,7 @@
  *   openfda_ndc_sizes    package sizes for FDA products  every night, up to 3,000 labels
  *   openfda_devices      FDA over-the-counter devices  weekly
  *   fda_drug_recalls     FDA recall notices           weekly
+ *   epa_ingredients      ingredient lists for EPA products  every night, up to 600 pages
  *   epa_safer_choice     EPA Safer Choice             weekly
  *   energy_star_air_cleaners  ENERGY STAR air cleaners weekly
  *
@@ -33,6 +34,7 @@ import { addDailyMedImages, SOURCE as DAILYMED_IMAGES } from "../catalog/importe
 import { importDevices, SOURCE as FDA_DEVICES } from "../catalog/importers/devices";
 import { addPackageSizes, SOURCE as NDC_SIZES } from "../catalog/importers/ndc-sizes";
 import { importRecalls, SOURCE as FDA_RECALLS } from "../catalog/importers/recalls";
+import { addEpaIngredients, SOURCE as EPA_INGREDIENTS } from "../catalog/importers/epa-ingredients";
 
 const DAY = 86_400_000;
 const dryRun = process.env["CATALOG_DRY_RUN"] === "1";
@@ -55,6 +57,14 @@ const jobs: Job[] = [
   { source: FDA_DEVICES, every: 7 * DAY, fullRefresh: true, run: () => importDevices(dryRun, log) },
   { source: EPA_SOURCE, every: 7 * DAY, fullRefresh: true, run: () => importSaferChoice(dryRun, log) },
   { source: ENERGY_STAR_SOURCE, every: 7 * DAY, fullRefresh: true, run: () => importEnergyStar(dryRun, log) },
+  // Ingredient lists for EPA products, read from the brand pages EPA links. A low-cost AI
+  // fallback runs under a lifetime cap (EPA_INGREDIENTS_BUDGET_USD, default $15); set
+  // EPA_INGREDIENTS_AI=0 to use the free text search only.
+  { source: EPA_INGREDIENTS, every: DAY, fullRefresh: false, run: async () => {
+    const useAi = process.env["EPA_INGREDIENTS_AI"] !== "0" && !!process.env["AI_INTEGRATIONS_OPENAI_API_KEY"];
+    const provider = useAi ? new (await import("../ai/openai-responses-provider")).OpenAIResponsesProvider() : null;
+    return addEpaIngredients({ dryRun, log, provider });
+  } },
   // Recall notices last, so they can match products added earlier in the run.
   { source: FDA_RECALLS, every: 7 * DAY, fullRefresh: false, run: () => importRecalls(dryRun, log) },
 ];
@@ -72,6 +82,9 @@ const REASONS: Record<string, string> = {
   no_label_image: "label has no package image",
   no_longer_sold: "no longer sold",
   out_of_scope: "not in any Liv collection",
+  page_unreadable: "product page couldn't be read (or robots.txt disallows it)",
+  no_list_on_page: "no ingredient list on the product page",
+  extract_failed: "ingredient extraction failed (retried later)",
   not_consumer: "sold only to businesses",
   duplicate_without_barcode: "duplicate of a barcoded listing",
   size_not_certain: "package size not certain",

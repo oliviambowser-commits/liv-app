@@ -125,7 +125,8 @@ export async function upsertOwnedProducts(rows: ProductRow[], stats: RunStats, d
       category: sql`excluded.category`,
       // Like images, a size added by a later step (FDA package sizes) is never erased by a refresh.
       quantity: sql`coalesce(excluded.quantity, ${livProducts.quantity})`,
-      ingredientsText: sql`excluded.ingredients_text`,
+      // An ingredient list found later (EPA products read from the brand's page) survives a refresh without one.
+      ingredientsText: sql`coalesce(excluded.ingredients_text, ${livProducts.ingredientsText})`,
       sourceStatus: sql`excluded.source_status`,
       sources: sql`excluded.sources`,
       // A refresh never removes an image the product already has (for example one added from DailyMed).

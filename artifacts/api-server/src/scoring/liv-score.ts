@@ -67,6 +67,7 @@ const INGREDIENT_CATEGORIES = new Set(["Skincare", "Beauty", "Household"]);
 
 function basisFor(sourceStatus: string): string {
   if (sourceStatus === "government_label") return "Based on the product's FDA drug label.";
+  if (sourceStatus === "government_certification") return "Based on the ingredient list on the brand's page, linked from EPA's Safer Choice listing.";
   if (sourceStatus === "brand_website") return "Based on the ingredient list on the brand's website.";
   if (sourceStatus === "ai_web_research_unverified" || sourceStatus === "editorial_research") return "Based on an ingredient list Liv found online. Check it against the package.";
   return "Based on a community-submitted ingredient list, which may be out of date. Check it against the package.";
