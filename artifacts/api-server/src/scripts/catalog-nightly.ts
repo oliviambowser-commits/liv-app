@@ -83,6 +83,8 @@ const REASONS: Record<string, string> = {
   no_longer_sold: "no longer sold",
   out_of_scope: "not in any Liv collection",
   page_unreadable: "product page couldn't be read (or robots.txt disallows it)",
+  no_brand_site: "couldn't confirm the brand's website",
+  no_matching_page: "no single page on the brand's site matched this exact product",
   no_list_on_page: "no ingredient list on the product page",
   extract_failed: "ingredient extraction failed (retried later)",
   not_consumer: "sold only to businesses",
