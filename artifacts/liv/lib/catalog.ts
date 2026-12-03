@@ -66,6 +66,13 @@ export type CatalogProduct = {
   updatedAt: string;
 };
 
+/** Liv's public web pages, like /privacy and /support, on the same address as the API. */
+export function siteUrl(path: string) {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim() ?? "";
+  const origin = domain.startsWith("http") ? domain : `https://${domain}`;
+  return `${origin.replace(/\/+$/, "")}${path}`;
+}
+
 export function apiUrl(path: string) {
   const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
   if (!domain) throw new Error("Liv's product catalog is not configured.");

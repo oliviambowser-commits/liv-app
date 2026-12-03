@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
+import { privacyPage, supportPage } from "./legal/pages";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -28,6 +29,10 @@ app.use(
   }),
 );
 app.use(cors());
+
+// Public pages Apple asks for: privacy policy and support.
+app.get("/privacy", (_req, res) => { res.type("html").send(privacyPage); });
+app.get("/support", (_req, res) => { res.type("html").send(supportPage); });
 // Package photos are larger than the default 100kb JSON limit. Only the
 // photo route accepts big bodies; every other route keeps the default.
 app.use("/api/liv/identify", express.json({ limit: "8mb" }));

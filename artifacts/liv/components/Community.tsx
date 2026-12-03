@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import colors from '../constants/colors';
 import { COMMUNITY_CONTACT_EMAIL } from '../constants/community';
 import { Button, Header, Page } from './LivScreens';
-import { searchCatalog, type CatalogProduct } from '../lib/catalog';
+import { searchCatalog, siteUrl, type CatalogProduct } from '../lib/catalog';
 import {
   KIND_LABELS, REPORT_LABELS, addComment, blockMember, createPost, deleteComment, deleteCommunityAccount, deletePost, getInfo, getModerationQueue,
   getPost, joinCommunity, listPosts, moderate, report, timeAgo, toggleHelpful, updateBrandAffiliation, useCommunityMember,
@@ -344,6 +344,7 @@ export function CommunityAccountScreen() {
     <Text style={st.label}>Community rules</Text>
     {(info?.rules ?? []).map((rule) => <View key={rule} style={st.ruleRow}><View style={st.ruleDot}/><Text style={st.ruleText}>{rule}</Text></View>)}
     {!!COMMUNITY_CONTACT_EMAIL && <Text style={st.hint}>Questions or concerns: {COMMUNITY_CONTACT_EMAIL}</Text>}
+    <Pressable onPress={() => void Linking.openURL(siteUrl('/privacy'))} hitSlop={6}><Text style={[st.link, { marginTop: 8 }]}>Privacy policy</Text></Pressable>
 
     <Text style={st.label}>Delete account</Text>
     <Text style={st.hint}>Deletes your username and all your posts, comments, and Helpful votes. This can’t be undone.</Text>
