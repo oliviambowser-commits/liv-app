@@ -36,6 +36,10 @@ minimumReleaseAgeExclude:
   - '@replit/*'
   - stripe-replit-sync
 
+# Expo's cloud builds install with stricter defaults; a package whose build
+# script is skipped should warn, not fail the build. The app needs none of them.
+strictDepBuilds: false
+
 onlyBuiltDependencies:
   - '@swc/core'
   - esbuild

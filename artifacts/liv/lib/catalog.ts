@@ -66,18 +66,25 @@ export type CatalogProduct = {
   updatedAt: string;
 };
 
+/**
+ * Liv's published server. Development (Expo Go) sets EXPO_PUBLIC_DOMAIN to the
+ * workspace address; App Store builds don't, so they use the published one.
+ */
+const PUBLISHED_DOMAIN = "liv-product-advisor.replit.app";
+
+function serverOrigin() {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim() || PUBLISHED_DOMAIN;
+  const origin = domain.startsWith("http") ? domain : `https://${domain}`;
+  return origin.replace(/\/+$/, "");
+}
+
 /** Liv's public web pages, like /privacy and /support, on the same address as the API. */
 export function siteUrl(path: string) {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim() ?? "";
-  const origin = domain.startsWith("http") ? domain : `https://${domain}`;
-  return `${origin.replace(/\/+$/, "")}${path}`;
+  return `${serverOrigin()}${path}`;
 }
 
 export function apiUrl(path: string) {
-  const domain = process.env.EXPO_PUBLIC_DOMAIN?.trim();
-  if (!domain) throw new Error("Liv's product catalog is not configured.");
-  const origin = domain.startsWith("http") ? domain : `https://${domain}`;
-  return `${origin.replace(/\/+$/, "")}/api${path}`;
+  return `${serverOrigin()}/api${path}`;
 }
 
 export type CatalogCategory = "All" | "Skincare" | "Beauty" | "Wellness" | "Household";
