@@ -7,8 +7,23 @@
     "icon": "./assets/images/icon.png",
     "scheme": "liv",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#5B2D56"
+    },
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.livapp.liv",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Liv uses your camera to scan product barcodes and read package labels.",
+        "NSPhotoLibraryUsageDescription": "Liv lets you choose a photo of a product package so it can identify the product.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {},
     "web": {
@@ -18,20 +33,21 @@
     "plugins": [
       "expo-router",
       [
-        "expo-splash-screen",
-        {
-          "image": "./assets/images/icon.png",
-          "resizeMode": "contain",
-          "backgroundColor": "#5B2D56"
-        }
-      ],
-      [
         "expo-camera",
         {
           "cameraPermission": "Liv uses your camera to scan product barcodes and read package labels.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Liv lets you choose a photo of a product package so it can identify the product.",
+          "cameraPermission": "Liv uses your camera to scan product barcodes and read package labels.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
